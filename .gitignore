@@ -1,0 +1,20 @@
+# Credentials and local state
+.env
+.env.*
+!.env.example
+*_cred.json
+flows_cred.json
+credentials.json
+.DS_Store
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+# Runtime and generated output
+runtime/
+node-red-data/
+mongo-data/
+data/raw/
+logs/
+tmp/
+submission/
