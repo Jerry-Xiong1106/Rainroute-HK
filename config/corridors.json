@@ -1,0 +1,50 @@
+[
+  {
+    "corridorId": "C1",
+    "name": "狮子山隧道公路南行",
+    "linkIds": [
+      "TDS10010"
+    ],
+    "detectorId": "TDS10010",
+    "direction": "southbound",
+    "detectorHeading": "South West",
+    "district": "Sha Tin",
+    "lat": 22.36785779,
+    "lng": 114.1871954,
+    "officialName": "Lion Rock Tunnel Road near Sha Tin Government Primary School - Southbound",
+    "background": "狮子山隧道公路沙田段",
+    "backgroundSource": "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv"
+  },
+  {
+    "corridorId": "C2",
+    "name": "屯门公路汀九段西行",
+    "linkIds": [
+      "TDS90022"
+    ],
+    "detectorId": "TDS90022",
+    "direction": "westbound",
+    "detectorHeading": "South West",
+    "district": "Tsuen Wan",
+    "lat": 22.37104927,
+    "lng": 114.0738658,
+    "officialName": "Tuen Mun Road near Ting Kau - Westbound (3)",
+    "background": "屯门公路汀九段",
+    "backgroundSource": "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv"
+  },
+  {
+    "corridorId": "C3",
+    "name": "观塘道西行",
+    "linkIds": [
+      "AID07108"
+    ],
+    "detectorId": "AID07108",
+    "direction": "westbound",
+    "detectorHeading": "North West",
+    "district": "Kwun Tong",
+    "lat": 22.3108941,
+    "lng": 114.2284196,
+    "officialName": "Kwun Tong Road near Tsui Ping Road - Westbound",
+    "background": "观塘道近翠屏道",
+    "backgroundSource": "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv"
+  }
+]

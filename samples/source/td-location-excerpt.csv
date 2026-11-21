@@ -1,0 +1,4 @@
+AID_ID_Number,District,Road_EN,Road_TC,Road_SC,Easting,Northing,Latitude,Longitude,Direction,Rotation
+TDS10010,Sha Tin,Lion Rock Tunnel Road near Sha Tin Government Primary School - Southbound ,獅子山隧道公路近沙田官立小學 - 南行 ,獅子山隧道公路近沙田官立小学 - 南行 ,837331,825410,22.36785779,114.1871954,South West,225
+TDS90022,Tsuen Wan,Tuen Mun Road near Ting Kau - Westbound (3) ,屯門公路近汀九 - 西行(3) ,屯门公路近汀九 - 西行 (3) ,825659,825767,22.37104927,114.0738658,South West,220
+AID07108,Kwun Tong,Kwun Tong Road near Tsui Ping Road - Westbound ,觀塘道近翠屛道 - 西行 ,观塘道近翠屛道 - 西行 ,841579,819103,22.3108941,114.2284196,North West,290
