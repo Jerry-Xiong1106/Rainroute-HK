@@ -13,5 +13,7 @@
 | C1 | TDS10010 | 狮子山隧道公路近沙田官立小学 | 南行 | Sha Tin |
 | C2 | TDS90022 | 屯门公路汀九段 (3) | 西行 | Tsuen Wan |
 | C3 | AID07108 | 观塘道近翠屏道 | 西行 | Kwun Tong |
+| C4 | TDSIEC10003 | 告士打道近告士打道花园 | 东行 | Wan Chai |
+| C5 | TDSSPWR10001 | 薄扶林道近圣保罗书院小学 | 东行 | Southern District |
 
-三点均在目录与源 XML 中出现，并在核验时至少有一个有效且正车流的车道。可追溯的截取样本放在 samples/source/，实际源日期/窗口见文件。完整响应保存在本地忽略目录 data/raw/。监测点坐标见 config/corridors.json。地形植被目前仅具定性背景，暂无经核验的定量覆盖率、NDVI、海拔或坡度。
+五点均在目录与源 XML 中出现。新增 C4/C5 在核验时有有效且正车流的车道，HKO 响应也含对应分区。薄扶林道在运输署目录标为 Southern，在天文台响应中对应 Southern District。可追溯的截取样本放在 samples/source/，实际源日期/窗口见文件。完整响应保存在本地忽略目录 data/raw/。监测点坐标见 config/corridors.json。地形植被目前仅具定性背景，暂无经核验的定量覆盖率、NDVI、海拔或坡度。

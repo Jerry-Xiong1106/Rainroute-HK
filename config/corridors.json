@@ -46,5 +46,37 @@
     "officialName": "Kwun Tong Road near Tsui Ping Road - Westbound",
     "background": "观塘道近翠屏道",
     "backgroundSource": "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv"
+  },
+  {
+    "corridorId": "C4",
+    "name": "告士打道东行",
+    "linkIds": [
+      "TDSIEC10003"
+    ],
+    "detectorId": "TDSIEC10003",
+    "direction": "eastbound",
+    "detectorHeading": "East",
+    "district": "Wan Chai",
+    "lat": 22.27925895,
+    "lng": 114.1725176,
+    "officialName": "Gloucestor Road near Gloucester Road Garden - Eastbound",
+    "background": "告士打道近告士打道花园",
+    "backgroundSource": "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv"
+  },
+  {
+    "corridorId": "C5",
+    "name": "薄扶林道东行",
+    "linkIds": [
+      "TDSSPWR10001"
+    ],
+    "detectorId": "TDSSPWR10001",
+    "direction": "eastbound",
+    "detectorHeading": "South East",
+    "district": "Southern District",
+    "lat": 22.25479041,
+    "lng": 114.1383205,
+    "officialName": "Pok Fu Lam Road near St. Paul's College Primary School - Eastbound",
+    "background": "薄扶林道近圣保罗书院小学",
+    "backgroundSource": "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv"
   }
 ]

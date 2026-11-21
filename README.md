@@ -1,14 +1,18 @@
 # RainRoute HK · 雨路香港
 
-HKU COMP7503A 小组作业。通过 Node-RED 持续采集香港天文台分区雨量和运输署真实车速，把历史记录保存到 MongoDB，供不同道路监测点和相近时段的分析使用。三条走廊先各选一个可核验的监测点。
+HKU COMP7503A 小组作业。通过 Node-RED 持续采集香港天文台分区雨量和运输署真实车速，把历史记录保存到 MongoDB，供不同道路监测点和相近时段的分析使用。当前覆盖五条走廊，每条选一个可核验的监测点。
 
 | 路线 | 真实探测器 | 行车方向 | 对应分区 |
 |---|---|---|---|
 | C1 狮子山隧道公路 | TDS10010 | 南行 | 沙田 |
 | C2 屯门公路汀九段 | TDS90022 | 西行 | 荃湾 |
 | C3 观塘道 | AID07108 | 西行 | 观塘 |
+| C4 告士打道 | TDSIEC10003 | 东行 | 湾仔 |
+| C5 薄扶林道 | TDSSPWR10001 | 东行 | 南区 |
 
-A 提供 Docker、三条走廊配置、两条官方采集 Flow、MongoDB、查询和本地状态页。B 负责雨量匹配、分析、可视化和报告统稿。状态页用于检查采集，最终作业的 Dashboard 由 B 开发。
+2026-11-22 起加入 C4 和 C5。C1–C3 的标识和已采历史继续使用。C4/C5 从接入后积累观测。跨走廊分析使用所选走廊均有有效记录的共同时间段，并展示样本覆盖。
+
+A 提供 Docker、五条走廊配置、两条官方采集 Flow、MongoDB、查询和本地状态页。B 负责雨量匹配、分析、可视化和报告统稿。状态页用于检查采集，最终作业的 Dashboard 由 B 开发。
 
 ## 首次启动
 
@@ -25,7 +29,7 @@ A 提供 Docker、三条走廊配置、两条官方采集 Flow、MongoDB、查�
 
 | 视图 | 地址或命令 | 看什么 |
 |---|---|---|
-| 采集实况 | [127.0.0.1:1880/rainroute/status](http://127.0.0.1:1880/rainroute/status) | 每 10 秒刷新，展示 MongoDB 数量、最新三路段和采集失败原因 |
+| 采集实况 | [127.0.0.1:1880/rainroute/status](http://127.0.0.1:1880/rainroute/status) | 每 10 秒刷新，展示 MongoDB 数量、各走廊的最新记录和采集失败原因 |
 | Node-RED | [127.0.0.1:1880](http://127.0.0.1:1880/) | Weather、Traffic、Access 三个 Tab，Inject 按钮及 Debug |
 | 查询 JSON | [默认最近 2 小时](http://127.0.0.1:1880/rainroute/api/observations) | 实际入库的 traffic、weather 与 profiles |
 | Docker | docker compose ps / docker compose logs --tail 50 node-red | 容器健康、绑定端口和错误 |
@@ -33,11 +37,13 @@ A 提供 Docker、三条走廊配置、两条官方采集 Flow、MongoDB、查�
 
 可选导入老师示例的方法见 [部署说明](docs/deployment.md)。本机已运行的实例保留课程示例，组员运行项目采集不依赖 Moodle 附件。端口仅绑定本机，MongoDB 由 Compose 网络访问。重启时保留项目 runtime，凭据及数据库目录不进入 Git。
 
+已运行旧版的同学拉取更新后，在同一目录运行 docker compose restart node-red，让采集器重新读取走廊配置。原有 MongoDB 历史记录会继续使用。
+
 ## B 和 Codex 从这里接手
 
 把仓库根目录作为 Codex 的工作目录，先读 [B 的执行手册](docs/b-handoff.md)、[数据契约](docs/data-contract.md) 和 [数据源核验](docs/sources.md)。可直接对 Codex 使用下面这段任务说明。
 
-> 我是 RainRoute HK 负责人 B。请读取 AGENTS.md、README.md、docs/b-handoff.md、docs/data-contract.md 和 samples/api-observations.json。确认当前分支，并在 feat/analytics 实现使用 A 的查询结果的时序匹配、覆盖率与描述统计，核对样例后再开始 feat/dashboard。将状态页用作数据验收，最终 Dashboard 和报告按交接手册实现。
+> 我是 RainRoute HK 负责人 B。请读取 AGENTS.md、README.md、docs/b-handoff.md、docs/data-contract.md 和 samples/api-observations.json。确认当前分支和 C1–C5 的配置，并在 feat/analytics 实现使用 A 的查询结果的时序匹配、覆盖率与描述统计，核对样例后再开始 feat/dashboard。将状态页用作数据验收，最终 Dashboard 和报告按交接手册实现。
 
 A 的完整集成在 feat/data-access。评审期间可以从该分支运行。开始 B 的分支时，以已评审的 main 为基线。如果需要立即并行，并且 feat/analytics 仍是初始预建分支，可使用下列命令取得 A 的基线。已有自己的工作时先检查历史再合并。
 
@@ -48,14 +54,14 @@ A 的完整集成在 feat/data-access。评审期间可以从该分支运行。�
 ### B 的交付顺序
 
 1. **feat/analytics** · 先用真实样例验收接口。按走廊和香港时间 15 分钟桶聚合，匹配同区且窗口截止不晚于车速的最近雨量，记录时差、有效样本数、数据覆盖。将质量标志和缺失值传给图表。
-2. **feat/dashboard** · 实现走廊状态、雨量/速度时间序列、同类时段比较。显示数据来源时间、样本数和空态。地形植被目前按来源说明作背景，分区雨量不能替代路面点位雨量。无可信晴天基准时，优先用车速和覆盖统计。
+2. **feat/dashboard** · 实现走廊状态、雨量/速度时间序列、同类时段比较。地图显示配置中的五条走廊，趋势图可先选一条，对比时最多同时展示三条。显示数据来源时间、样本数和空态。地形植被目前按来源说明作背景，分区雨量不能替代路面点位雨量。无可信晴天基准时，优先用车速和覆盖统计。
 3. **docs/report** · 把 A 的[数据与部署章节草稿](docs/report/a-data-and-deployment.md)纳入报告，补研究问题、方法、图表、结果和局限。使用真实图表，区分描述性关联和因果。
 4. **feat/demo** · 项目稳定后准备截图、说明和可选回放。历史数据须先证明雨量与交通能配对。公开演示另按课程要求办理，浏览器的本地地址只在当前机器上可用。
 
 ## 数据查询
 
     curl --get 'http://127.0.0.1:1880/rainroute/api/observations' \
-      --data-urlencode 'corridorIds=C1,C2,C3' \
+      --data-urlencode 'corridorIds=C1,C2,C3,C4,C5' \
       --data-urlencode 'mode=live'
 
 可选 from/to 采用带时区 ISO 时间，默认最近 2 小时，单次最多 24 小时。响应包括 profiles、traffic、weather。时间使用 UTC ISO，页面显示香港时间。交通为 30 秒探测器观测，实际 speedKmh 为有效车道按参与车辆数加权平均。雨量保留滚动窗口，缺测为 null。始终保留质量字段。

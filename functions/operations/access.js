@@ -13,7 +13,7 @@ function parseQuery(query) {
     const keys = corridorIds === undefined ? profiles.map(p => p.corridorId)
         : typeof corridorIds === 'string' ? [...new Set(corridorIds.split(',').map(x => x.trim()))] : [];
     const selected = profiles.filter(p => keys.includes(p.corridorId));
-    if (!keys.length || selected.length !== keys.length) throw new Error('Unknown corridorIds. Use C1,C2,C3.');
+    if (!keys.length || selected.length !== keys.length) throw new Error('Unknown corridorIds. Use ' + profiles.map(p => p.corridorId).join(',') + '.');
     const until = to === undefined ? new Date() : parseDate(to);
     const since = from === undefined ? new Date(+until - 2 * hour) : parseDate(from);
     if (until <= since || until - since > 24 * hour) throw new Error('Use an increasing time range of at most 24 hours.');

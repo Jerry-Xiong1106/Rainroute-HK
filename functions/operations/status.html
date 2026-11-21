@@ -19,7 +19,7 @@ th{background:#edf6f7;font-size:13px} #error{color:#9d2828} .note{font-size:13px
 <nav><a href="/" target="_blank" rel="noopener">Node-RED 编辑器</a><a href="/rainroute/api/observations" target="_blank" rel="noopener">实时查询 JSON</a><a href="/ui/" target="_blank" rel="noopener">课程温度示例</a></nav>
 </header>
 <div class="cards" id="cards"></div>
-<section><h2>三条走廊的最新监测点观测</h2><div class="scroll">
+<section><h2>走廊最新监测点观测</h2><div class="scroll">
 <table><thead><tr><th>走廊 / 监测点</th><th>车速 km/h</th><th>车辆 / 30 秒</th><th>观测时间 · HKT</th><th>分区最大雨量 mm</th><th>雨量窗口截止 · HKT</th><th>交通质量</th></tr></thead><tbody id="roads"></tbody></table>
 </div><p class="note">各列显示该来源的最新记录。雨量与车速的时间匹配由分析流程完成。— 表示缺失或暂无观测。</p></section>
 <section><h2>采集器运行状态</h2><div id="collectors"></div><p id="error" role="alert"></p><p id="updated" class="note"></p></section>
@@ -48,7 +48,7 @@ async function refresh() {
     document.querySelector('#cards').replaceChildren(
       card('交通观测',state.totals.traffic,'运输署有效、部分有效及缺测窗口'),
       card('雨量窗口',state.totals.weather,'天文台分区记录'),
-      card('监测点',state.corridors.length,'狮隧、屯门公路、观塘道'));
+      card('监测点',state.corridors.length,'每条走廊选取一个官方监测点'));
     document.querySelector('#roads').replaceChildren(...state.corridors.map(({profile,traffic,weather}) => {
       const row = document.createElement('tr');
       for (const value of [profile.corridorId+' '+profile.name+' / '+profile.detectorId,

@@ -1,6 +1,6 @@
 # RainRoute HK 数据契约 v1
 
-A 已实现这些字段并提供真实样例。B 从样例入手，再用同一格式的实时查询。语义变动由两人一起评审。
+A 已实现这些字段并提供 C1–C5 的真实样例。新增 C4 告士打道东行（Wan Chai）与 C5 薄扶林道东行（Southern District）。已有的 C1–C3 和 v1 字段继续使用。B 从样例入手，再用同一格式的实时查询。语义变动由两人一起评审。
 
 | 对象 | 字段 | 解释 |
 | --- | --- | --- |
@@ -13,9 +13,9 @@ A 已实现这些字段并提供真实样例。B 从样例入手，再用同一�
 
 ## 查询
 
-GET /rainroute/api/observations?corridorIds=C1,C2,C3&from=2026-11-21T22:00:00%2B08:00&to=2026-11-22T00:00:00%2B08:00&mode=live
+GET /rainroute/api/observations?corridorIds=C1,C2,C3,C4,C5&mode=live
 
-- corridorIds 为逗号分隔列表，省略时选全部。from/to 使用显式时区，默认最近 2 小时，最多 24 小时。客户端使用 URLSearchParams 编码 +08:00。
+- corridorIds 为逗号分隔列表，省略时选配置中的全部走廊。目前为 C1–C5。客户端应从 profiles 获取可选走廊。新增走廊接入前的查询仍可能没有该走廊的观测。from/to 使用显式时区，默认最近 2 小时，最多 24 小时。客户端使用 URLSearchParams 编码 +08:00。
 - 交通按 observedAt 查询 [from,to)。雨量按 windowEnd 查询 [from−1小时,to)，分区跟随所选走廊。结果按时间升序，UTC ISO 输出。
 - 无有效时段记录返回 HTTP 200。status=empty 指查询时段交通数组为空，可能仍有雨量。参数错误为 HTTP 400，数据库暂不可用为 HTTP 503。当前支持 live。
 - B 做相近时段比较时，将雨量匹配为分区一致且 windowEnd 不晚于所配车速时间点的最近窗口，公示允许的误差。保留区级代理的限制。把滚动窗口当成重复观测看待，避免累加。
