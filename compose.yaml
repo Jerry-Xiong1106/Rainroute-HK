@@ -19,6 +19,7 @@ services:
   node-red:
     build:
       context: ./docker
+    command: ["--settings", "/opt/rainroute/settings.js"]
     depends_on:
       mongo:
         condition: service_healthy
@@ -30,4 +31,6 @@ services:
       - "127.0.0.1:${NODE_RED_PORT:-1880}:1880"
     volumes:
       - ./runtime/node-red:/data
+      - ./config:/opt/rainroute/config:ro
+      - ./functions:/opt/rainroute/functions:ro
     restart: unless-stopped
