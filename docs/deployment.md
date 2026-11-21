@@ -1,8 +1,8 @@
-# 本地 Docker 环境
+# 本地 Docker 与 RainRoute 项目环境
 
 课程指南要求用 Docker 运行 Node-RED、MongoDB，导入 Moodle 的 HKO Flow 并在 /ui 检查温度图。本项目把双容器、依赖和数据目录写入 Compose。macOS 使用 Docker Desktop。
 
-## 在新克隆中启动
+## 可选启动课件示例
 
 1. 安装并启动 Docker Desktop，或使用自带 Compose 的 Docker Engine。Mac 如果找不到 docker，可以在当前终端运行 export PATH="$HOME/.docker/bin:$PATH"。
 2. 按课程指南用个人 HKU 邮箱注册或激活 Docker Hub。公开镜像通常允许匿名拉取。若需登录，由账户持有人在 Docker Desktop 或 Docker CLI 完成登录。
@@ -15,7 +15,7 @@
 
 已验证版本为 Docker Desktop 4.99.0、Node-RED 4.1.0、MongoDB 8.0.38、mongodb3 2.0.1 和 Dashboard 3.6.6。Compose 和 Dockerfile 固定了对应的镜像摘要。首次构建需要下载镜像和 npm 依赖。
 
-脚本用独立的随机值初始化本机 .env，并准备 runtime/node-red/ 与 runtime/mongo/。已有 .env 保留。已有 flows.json 时，脚本会停止以保护编辑器里的工作。若只需要空环境，省略 --hko-flow 参数。
+要部署 RainRoute 项目的三个 Tab，运行 python3 scripts/deploy_flows.py。可以用 README 的空环境方式直接部署项目。脚本用独立的随机值初始化本机 .env，并准备 runtime/node-red/ 与 runtime/mongo/。已有 .env 保留。已有 flows.json 时，脚本会停止以保护编辑器里的工作。若只需要空环境，省略 --hko-flow 参数。
 
 Node-RED 依赖在构建镜像时安装。MongoDB 在初始化空数据目录时创建管理员与 hko 数据库的 hko_app 用户。Node-RED 通过 Compose 服务名 mongo 访问 MongoDB。数据库允许 Compose 网络内连接。Node-RED 在宿主机上监听 127.0.0.1，默认端口 1880。
 

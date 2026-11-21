@@ -1,0 +1,153 @@
+[
+  {
+    "id": "rr-access-tab",
+    "type": "tab",
+    "label": "RainRoute A · Access",
+    "disabled": false,
+    "info": "Observations API for B and local collection status."
+  },
+  {
+    "id": "rr-access-observations-in",
+    "type": "http in",
+    "z": "rr-access-tab",
+    "name": "/rainroute/api/observations",
+    "x": 200,
+    "y": 100,
+    "wires": [
+      [
+        "rr-access-observations-handle"
+      ]
+    ],
+    "url": "/rainroute/api/observations",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "rr-access-observations-handle",
+    "type": "function",
+    "z": "rr-access-tab",
+    "name": "Return observations",
+    "x": 450,
+    "y": 100,
+    "wires": [
+      [
+        "rr-access-observations-reply"
+      ]
+    ],
+    "func": "const rr = global.get('rainroute');\nmsg.headers = {'cache-control':'no-store'};\ntry {\n    const result = await rr.observations(msg.req.query || {});\n    msg.statusCode = result.code;\n    msg.payload = result.body;\n} catch (error) {\n    node.warn(error.message);\n    msg.statusCode=503;\n    msg.payload={schemaVersion:1,status:'error',error:'Project data temporarily unavailable'};\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "rr-access-observations-reply",
+    "type": "http response",
+    "z": "rr-access-tab",
+    "name": "HTTP response",
+    "x": 690,
+    "y": 100,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "rr-access-status-in",
+    "type": "http in",
+    "z": "rr-access-tab",
+    "name": "/rainroute/api/status",
+    "x": 200,
+    "y": 180,
+    "wires": [
+      [
+        "rr-access-status-handle"
+      ]
+    ],
+    "url": "/rainroute/api/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "rr-access-status-handle",
+    "type": "function",
+    "z": "rr-access-tab",
+    "name": "Return status",
+    "x": 450,
+    "y": 180,
+    "wires": [
+      [
+        "rr-access-status-reply"
+      ]
+    ],
+    "func": "const rr = global.get('rainroute');\nmsg.headers = {'cache-control':'no-store'};\ntry {\n    msg.payload = await rr.state();\n} catch (error) {\n    node.warn(error.message);\n    msg.statusCode=503;\n    msg.payload={schemaVersion:1,status:'error',error:'Project data temporarily unavailable'};\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "rr-access-status-reply",
+    "type": "http response",
+    "z": "rr-access-tab",
+    "name": "HTTP response",
+    "x": 690,
+    "y": 180,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  },
+  {
+    "id": "rr-access-monitor-in",
+    "type": "http in",
+    "z": "rr-access-tab",
+    "name": "/rainroute/status",
+    "x": 200,
+    "y": 260,
+    "wires": [
+      [
+        "rr-access-monitor-handle"
+      ]
+    ],
+    "url": "/rainroute/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "rr-access-monitor-handle",
+    "type": "function",
+    "z": "rr-access-tab",
+    "name": "Return monitor",
+    "x": 450,
+    "y": 260,
+    "wires": [
+      [
+        "rr-access-monitor-reply"
+      ]
+    ],
+    "func": "const rr = global.get('rainroute');\nmsg.headers = {'cache-control':'no-store'};\ntry {\n    msg.payload = rr.page();\n    msg.headers['content-type'] = 'text/html; charset=utf-8';\n} catch (error) {\n    node.warn(error.message);\n    msg.statusCode=503;\n    msg.payload={schemaVersion:1,status:'error',error:'Project data temporarily unavailable'};\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "rr-access-monitor-reply",
+    "type": "http response",
+    "z": "rr-access-tab",
+    "name": "HTTP response",
+    "x": 690,
+    "y": 260,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  }
+]
