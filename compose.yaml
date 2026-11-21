@@ -1,0 +1,33 @@
+name: rainroute-hk
+services:
+  mongo:
+    image: mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_ROOT_PASSWORD:?Run python3 scripts/setup_local.py}"
+      HKO_MONGO_PASSWORD: "${HKO_MONGO_PASSWORD:?Run python3 scripts/setup_local.py}"
+    volumes:
+      - ./runtime/mongo:/data/db
+      - ./docker/init-mongo.js:/docker-entrypoint-initdb.d/10-hko.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--host", "mongo", "--eval", "if (db.adminCommand({ping:1}).ok !== 1) quit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  node-red:
+    build:
+      context: ./docker
+    depends_on:
+      mongo:
+        condition: service_healthy
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    environment:
+      TZ: Asia/Hong_Kong
+      HKO_MONGODB_URI: "mongodb://hko_app:${HKO_MONGO_PASSWORD:?Run python3 scripts/setup_local.py}@mongo:27017/hko?authSource=hko"
+    ports:
+      - "127.0.0.1:${NODE_RED_PORT:-1880}:1880"
+    volumes:
+      - ./runtime/node-red:/data
+    restart: unless-stopped

@@ -6,7 +6,7 @@
 
 使用 **Node-RED + MongoDB + Docker**，采集香港天文台天气与运输署交通数据，观察不同道路在降雨、高峰与非高峰时段的速度变化；以有来源的地形、植被分类提供背景信息。
 
-> **当前状态：项目初始化。** 本仓库不代表已完成数据接入或可运行系统。真实路段 ID、数据覆盖和依赖版本待核验；不以演示数据冒充真实观测。
+> **当前状态：课程 Docker 环境和 HKO 示例已在本机验证。** 路段配置、项目采集和分析功能由后续任务分支实现。
 
 ## 目标与范围
 
@@ -67,15 +67,14 @@ docs/                  接口、来源、部署、报告与规划
 
 ## 本地运行
 
-业务系统尚未搭建，当前没有可直接运行的 compose.yaml。A 在 `chore/bootstrap` 完成课程 Docker 配置、固定依赖、持久化与启动说明后，再补充真实运行命令。不要将本节视为系统已就绪。
+在仓库根目录执行以下命令。示例路径按你的 Moodle 文件所在位置调整。
 
-当前可以执行：
+    python3 scripts/setup_local.py --hko-flow ../HKO.Flow_e045083abbb421eafc48ed8d8b393d3b.json
+    docker compose up -d --build --wait
 
-```bash
-python3 scripts/validate_json.py
-```
+从浏览器打开 Node-RED 编辑器 http://127.0.0.1:1880 和课程示例 Dashboard http://127.0.0.1:1880/ui。完整步骤和验证命令见 [Docker 部署说明](docs/deployment.md)。业务采集与分析按各任务分支实施。
 
-环境变量模板后续提供；真实 `.env`、凭据、Node-RED credential 文件和数据库卷不得入库。
+本机生成的 .env、Node-RED credentials 和数据库目录由 Git 忽略。仓库的 JSON 语法检查可用 python3 scripts/validate_json.py。
 
 ## GitHub 协作
 
