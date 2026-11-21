@@ -1,0 +1,164 @@
+[
+  {
+    "id": "rr-td-tab",
+    "type": "tab",
+    "label": "RainRoute A · Traffic",
+    "disabled": false,
+    "info": "RainRoute HK project collector. Click Inject to request the official feed now."
+  },
+  {
+    "id": "rr-td-inject",
+    "type": "inject",
+    "z": "rr-td-tab",
+    "name": "TD every 1 min",
+    "x": 160,
+    "y": 100,
+    "wires": [
+      [
+        "rr-td-http"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "60",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "3",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date"
+  },
+  {
+    "id": "rr-td-http",
+    "type": "http request",
+    "z": "rr-td-tab",
+    "name": "Official TD",
+    "x": 380,
+    "y": 100,
+    "wires": [
+      [
+        "rr-td-check"
+      ]
+    ],
+    "method": "GET",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "https://resource.data.one.gov.hk/td/traffic-detectors/rawSpeedVol-all.xml",
+    "senderr": true,
+    "headers": []
+  },
+  {
+    "id": "rr-td-check",
+    "type": "function",
+    "z": "rr-td-tab",
+    "name": "Check HTTP",
+    "x": 560,
+    "y": 100,
+    "wires": [
+      [
+        "rr-td-xml"
+      ]
+    ],
+    "func": "if (msg.statusCode !== 200) { node.error('HTTP status '+String(msg.statusCode),msg); return null; }\nreturn msg;",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "rr-td-xml",
+    "type": "xml",
+    "z": "rr-td-tab",
+    "name": "Parse actual detector records",
+    "x": 780,
+    "y": 100,
+    "wires": [
+      [
+        "rr-td-store"
+      ]
+    ],
+    "property": "payload",
+    "attr": "",
+    "chr": ""
+  },
+  {
+    "id": "rr-td-store",
+    "type": "function",
+    "z": "rr-td-tab",
+    "name": "Normalize + MongoDB upsert",
+    "x": 1060,
+    "y": 100,
+    "wires": [
+      [
+        "rr-td-debug"
+      ]
+    ],
+    "func": "const rr=global.get('rainroute');\ntry {\n    msg.payload=await rr.save('TD', rr.parseTraffic(msg.payload));\n    node.status({fill:'green',shape:'dot',text:msg.payload.processed+' rows · '+msg.payload.inserted+' new'});\n    return msg;\n} catch (err) {\n    node.status({fill:'red',shape:'ring',text:'collection failed'});\n    node.error(err.message,msg);\n    return null;\n}",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "rr-td-debug",
+    "type": "debug",
+    "z": "rr-td-tab",
+    "name": "Collection result",
+    "x": 1320,
+    "y": 100,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "rr-td-catch",
+    "type": "catch",
+    "z": "rr-td-tab",
+    "name": "Capture source failure",
+    "x": 210,
+    "y": 180,
+    "wires": [
+      [
+        "rr-td-fail"
+      ]
+    ],
+    "scope": [
+      "rr-td-http",
+      "rr-td-check",
+      "rr-td-store",
+      "rr-td-xml"
+    ],
+    "uncaught": false
+  },
+  {
+    "id": "rr-td-fail",
+    "type": "function",
+    "z": "rr-td-tab",
+    "name": "Record failure",
+    "x": 500,
+    "y": 180,
+    "wires": [
+      [
+        "rr-td-debug"
+      ]
+    ],
+    "func": "const reason=msg.error?.message || 'Unknown collector error';\ntry { await global.get('rainroute').fail('TD', reason); } catch (err) { node.warn(err.message); }\nmsg.payload={source:'TD', error:reason};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  }
+]
