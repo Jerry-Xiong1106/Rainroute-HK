@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RainRoute HK · 采集实况</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#eef3f6;color:#153047;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1190px;margin:auto;padding:40px 24px} header{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:25px;flex-wrap:wrap}
+h1{font-size:clamp(25px,4vw,39px);margin:0} h2{font-size:18px;margin:0 0 14px} p{margin:5px 0 0;color:#496378}
+a{color:#006a79;font-weight:650} nav{display:flex;gap:16px;flex-wrap:wrap} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:13px}
+section,.card{background:white;border:1px solid #d7e2e9;border-radius:13px;padding:17px 20px;min-width:0}
+.card strong{display:block;font-size:29px;color:#006a79;font-variant-numeric:tabular-nums}.card div{overflow-wrap:anywhere}
+section{margin-top:18px}.scroll{overflow:auto} table{border-collapse:collapse;width:100%;min-width:670px} th,td{padding:12px 9px;text-align:left;border-bottom:1px solid #e0e8ee;font-variant-numeric:tabular-nums}
+th{background:#edf6f7;font-size:13px} #error{color:#9d2828} .note{font-size:13px} .good{color:#00775e}.bad{color:#9d2828}
+</style>
+<main>
+<header>
+<div><h1>RainRoute HK 采集实况</h1><p>香港天文台、运输署与 MongoDB · 本机运行监视</p></div>
+<nav><a href="/" target="_blank" rel="noopener">Node-RED 编辑器</a><a href="/rainroute/api/observations" target="_blank" rel="noopener">实时查询 JSON</a><a href="/ui/" target="_blank" rel="noopener">课程温度示例</a></nav>
+</header>
+<div class="cards" id="cards"></div>
+<section><h2>走廊最新监测点观测</h2><div class="scroll">
+<table><thead><tr><th>走廊 / 监测点</th><th>车速 km/h</th><th>车辆 / 30 秒</th><th>观测时间 · HKT</th><th>分区最大雨量 mm</th><th>雨量窗口截止 · HKT</th><th>交通质量</th></tr></thead><tbody id="roads"></tbody></table>
+</div><p class="note">各列显示该来源的最新记录。雨量与车速的时间匹配由分析流程完成。— 表示缺失或暂无观测。</p></section>
+<section><h2>采集器运行状态</h2><div id="collectors"></div><p id="error" role="alert"></p><p id="updated" class="note"></p></section>
+</main>
+<script>
+const clock = new Intl.DateTimeFormat('zh-HK', {timeZone:'Asia/Hong_Kong',dateStyle:'short',timeStyle:'medium',hour12:false});
+const at = value => value ? clock.format(new Date(value)) : '—';
+const show = value => value ?? '—';
+function text(tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+function card(title, value, caption) {
+  const element = text('div', '', 'card');
+  element.append(text('div',title),text('strong',value),text('div',caption,'note'));
+  return element;
+}
+async function refresh() {
+  const error = document.querySelector('#error');
+  try {
+    const response = await fetch('/rainroute/api/status', {cache:'no-store'});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const state = await response.json();
+    document.querySelector('#cards').replaceChildren(
+      card('交通观测',state.totals.traffic,'运输署有效、部分有效及缺测窗口'),
+      card('雨量窗口',state.totals.weather,'天文台分区记录'),
+      card('监测点',state.corridors.length,'每条走廊选取一个官方监测点'));
+    document.querySelector('#roads').replaceChildren(...state.corridors.map(({profile,traffic,weather}) => {
+      const row = document.createElement('tr');
+      for (const value of [profile.corridorId+' '+profile.name+' / '+profile.detectorId,
+        show(traffic?.speedKmh),show(traffic?.vehicleCount),at(traffic?.observedAt),
+        show(weather?.rainMaxMm),at(weather?.windowEnd),show(traffic?.quality)]) row.append(text('td',value));
+      return row;
+    }));
+    const collectors = document.querySelector('#collectors');
+    collectors.replaceChildren(...['HKO','TD'].map(source=>{
+      const run = state.collectors.find(item=>item._id===source);
+      if (!run) return text('p',source+' · 等待首次采集');
+      return text('p',source+' · '+(run.status==='ok'?'最近轮询成功':'最近轮询失败')+
+        ' · 最近尝试 '+at(run.lastAttemptAt)+' · 最近成功 '+at(run.lastSuccessAt)+
+        ' · 源时间 '+at(run.latestObservedAt)+' · 新入库 '+show(run.inserted)+
+        (run.error?' · '+run.error:''),run.status==='ok'?'good':'bad');
+    }));
+    document.querySelector('#updated').textContent='页面更新时间 '+at(state.updatedAt)+' · 每 10 秒刷新';
+    error.textContent='';
+  } catch (e) {
+    error.textContent='状态接口暂不可用（'+e.message+'），保留上一次显示。';
+  } finally {
+    setTimeout(refresh,10000);
+  }
+}
+refresh();
+</script>
+</html>

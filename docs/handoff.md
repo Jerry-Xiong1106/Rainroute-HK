@@ -5,7 +5,7 @@
 1. 仓库所有者在 GitHub Settings 的 Collaborators 中邀请另一位组员。本文不自动发送邀请。
 2. 两人明确 A/B 姓名并同步 README、分支任务表；不根据仓库所有权推断分工。
 3. clone 后阅读 README、CONTRIBUTING、数据契约和规划 PDF。
-4. 当前只有项目骨架，没有已验证的 Docker 配置；A 首先完成 chore/bootstrap。
+4. 使用包含 chore/bootstrap 变更的版本，按 [Docker 部署说明](deployment.md) 独立验证双容器和 HKO 示例。
 
 ## 开始预建分支的任务
 

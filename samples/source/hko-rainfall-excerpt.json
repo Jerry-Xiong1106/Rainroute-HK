@@ -1,0 +1,39 @@
+{
+  "updateTime": "2026-11-21T23:51:00+08:00",
+  "rainfall": {
+    "data": [
+      {
+        "unit": "mm",
+        "place": "Sha Tin",
+        "max": 0,
+        "main": "FALSE"
+      },
+      {
+        "unit": "mm",
+        "place": "Southern District",
+        "max": 0,
+        "main": "FALSE"
+      },
+      {
+        "unit": "mm",
+        "place": "Tsuen Wan",
+        "max": 0,
+        "main": "FALSE"
+      },
+      {
+        "unit": "mm",
+        "place": "Wan Chai",
+        "max": 0,
+        "main": "FALSE"
+      },
+      {
+        "unit": "mm",
+        "place": "Kwun Tong",
+        "max": 0,
+        "main": "FALSE"
+      }
+    ],
+    "startTime": "2026-11-21T21:45:00+08:00",
+    "endTime": "2026-11-21T22:45:00+08:00"
+  }
+}

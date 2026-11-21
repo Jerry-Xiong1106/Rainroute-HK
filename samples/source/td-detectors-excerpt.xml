@@ -1,0 +1,334 @@
+<?xml version='1.0' encoding='utf-8'?>
+<raw_speed_volume_list>
+  <date>2026-11-21</date>
+  <periods>
+    <period>
+      <period_from>23:55:00</period_from>
+      <period_to>23:55:30</period_to>
+      <detectors>
+        <detector>
+          <detector_id>AID07108</detector_id>
+          <direction>North West</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>40</speed>
+              <occupancy>0</occupancy>
+              <volume>1</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 1</lane_id>
+              <speed>49</speed>
+              <occupancy>4</occupancy>
+              <volume>6</volume>
+              <s.d.>12.5</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 2</lane_id>
+              <speed>48</speed>
+              <occupancy>5</occupancy>
+              <volume>7</volume>
+              <s.d.>8.8</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>50</speed>
+              <occupancy>0</occupancy>
+              <volume>0</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDS10010</detector_id>
+          <direction>South West</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>58</speed>
+              <occupancy>5</occupancy>
+              <volume>3</volume>
+              <s.d.>0.6</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>87</speed>
+              <occupancy>3</occupancy>
+              <volume>3</volume>
+              <s.d.>29.7</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDS90022</detector_id>
+          <direction>South West</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>74</speed>
+              <occupancy>3</occupancy>
+              <volume>3</volume>
+              <s.d.>4.4</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane</lane_id>
+              <speed>67</speed>
+              <occupancy>11</occupancy>
+              <volume>6</volume>
+              <s.d.>7.8</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>72</speed>
+              <occupancy>6</occupancy>
+              <volume>3</volume>
+              <s.d.>0.7</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDSIEC10003</detector_id>
+          <direction>East</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>71</speed>
+              <occupancy>0</occupancy>
+              <volume>1</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 1</lane_id>
+              <speed>51</speed>
+              <occupancy>6</occupancy>
+              <volume>3</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 2</lane_id>
+              <speed>49</speed>
+              <occupancy>6</occupancy>
+              <volume>5</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 3</lane_id>
+              <speed>65</speed>
+              <occupancy>5</occupancy>
+              <volume>5</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>32</speed>
+              <occupancy>6</occupancy>
+              <volume>3</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDSSPWR10001</detector_id>
+          <direction>South East</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>64</speed>
+              <occupancy>4</occupancy>
+              <volume>3</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>49</speed>
+              <occupancy>6</occupancy>
+              <volume>2</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+      </detectors>
+    </period>
+    <period>
+      <period_from>23:55:30</period_from>
+      <period_to>23:56:00</period_to>
+      <detectors>
+        <detector>
+          <detector_id>AID07108</detector_id>
+          <direction>North West</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>56</speed>
+              <occupancy>0</occupancy>
+              <volume>1</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 1</lane_id>
+              <speed>36</speed>
+              <occupancy>2</occupancy>
+              <volume>5</volume>
+              <s.d.>5.1</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 2</lane_id>
+              <speed>48</speed>
+              <occupancy>1</occupancy>
+              <volume>2</volume>
+              <s.d.>1.4</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>50</speed>
+              <occupancy>0</occupancy>
+              <volume>0</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDS10010</detector_id>
+          <direction>South West</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>67</speed>
+              <occupancy>6</occupancy>
+              <volume>4</volume>
+              <s.d.>17.2</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>63</speed>
+              <occupancy>10</occupancy>
+              <volume>6</volume>
+              <s.d.>15.6</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDS90022</detector_id>
+          <direction>South West</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>79</speed>
+              <occupancy>2</occupancy>
+              <volume>2</volume>
+              <s.d.>0.7</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane</lane_id>
+              <speed>94</speed>
+              <occupancy>1</occupancy>
+              <volume>1</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>70</speed>
+              <occupancy>0</occupancy>
+              <volume>0</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDSIEC10003</detector_id>
+          <direction>East</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>70</speed>
+              <occupancy>0</occupancy>
+              <volume>0</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 1</lane_id>
+              <speed>70</speed>
+              <occupancy>0</occupancy>
+              <volume>0</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 2</lane_id>
+              <speed>70</speed>
+              <occupancy>3</occupancy>
+              <volume>0</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Middle Lane 3</lane_id>
+              <speed>49</speed>
+              <occupancy>13</occupancy>
+              <volume>11</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>25</speed>
+              <occupancy>1</occupancy>
+              <volume>1</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+        <detector>
+          <detector_id>TDSSPWR10001</detector_id>
+          <direction>South East</direction>
+          <lanes>
+            <lane>
+              <lane_id>Fast Lane</lane_id>
+              <speed>51</speed>
+              <occupancy>1</occupancy>
+              <volume>1</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+            <lane>
+              <lane_id>Slow Lane</lane_id>
+              <speed>62</speed>
+              <occupancy>1</occupancy>
+              <volume>1</volume>
+              <s.d.>0</s.d.>
+              <valid>Y</valid>
+            </lane>
+          </lanes>
+        </detector>
+      </detectors>
+    </period>
+  </periods>
+</raw_speed_volume_list>
