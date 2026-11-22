@@ -25,7 +25,7 @@ A 提供 Docker、走廊配置、官方数据采集、MongoDB、查询与状态�
     python3 scripts/deploy_flows.py --include-b
     docker compose ps
 
-初始化脚本生成本机 .env，并创建 runtime/node-red 和 runtime/mongo。部署脚本根据 Node-RED 当前修订号更新三个 A 的 Tab，并保留其他 Tab。可以重复部署。如果 HKO 或 TD 尚未写入，等第一次轮询，或在 Node-RED 中点相应的 Inject。HKO 每 5 分钟轮询，TD 每 1 分钟，源观测时间由上游决定。
+初始化脚本生成本机 .env，并创建 runtime/node-red 和 runtime/mongo。带 --include-b 的部署命令依据 Node-RED 当前修订号更新 A 和 B 的五个 Tab，并保留其他 Tab。可以重复部署。如果 HKO 或 TD 尚未写入，等第一次轮询，或在 Node-RED 中点相应的 Inject。HKO 每 5 分钟轮询，TD 每 1 分钟，源观测时间由上游决定。
 
 | 视图 | 地址或命令 | 看什么 |
 |---|---|---|
@@ -37,7 +37,7 @@ A 提供 Docker、走廊配置、官方数据采集、MongoDB、查询与状态�
 
 可选导入老师示例的方法见 [部署说明](docs/deployment.md)。本机已运行的实例保留课程示例，组员运行项目采集不依赖 Moodle 附件。端口仅绑定本机，MongoDB 由 Compose 网络访问。重启时保留项目 runtime，凭据及数据库目录不进入 Git。
 
-已运行旧版的同学拉取更新后，在同一目录运行 docker compose restart node-red，让采集器重新读取走廊配置。原有 MongoDB 历史记录会继续使用。
+已运行旧版的同学拉取更新后，在原仓库目录依次运行 docker compose up -d --build --wait 和 python3 scripts/deploy_flows.py --include-b。前者重建镜像以加载集成设置，后者部署分析和 Dashboard。复用同一目录可保留 MongoDB 历史记录。
 
 ## Dashboard 与 B 组验收
 
