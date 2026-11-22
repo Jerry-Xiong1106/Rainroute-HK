@@ -8,7 +8,13 @@ const HK_OFFSET_MS = 8 * 60 * 60 * 1000;
 const iso = time => new Date(time).toISOString();
 const timeOf = value => value == null ? NaN : new Date(value).valueOf();
 const nonnegative = value => Number.isFinite(value) && value >= 0;
-const hasSpeed = row => row.quality === 'valid' && nonnegative(row.speedKmh) &&
+const trustedTimestamp = row => {
+    const fetchedAt = timeOf(row.fetchedAt);
+    return Number.isFinite(fetchedAt) && (
+        fetchedAt >= timeOf(row.observedAt) || row.timestampQc === 'confirmed_by_official_archive'
+    );
+};
+const hasSpeed = row => trustedTimestamp(row) && row.quality === 'valid' && nonnegative(row.speedKmh) &&
     Number.isFinite(row.speedVehicleCount) && row.speedVehicleCount > 0;
 
 function period(time) {
@@ -44,9 +50,10 @@ function indexRain(rows) {
     for (const row of rows) {
         const end = timeOf(row.windowEnd);
         const start = timeOf(row.windowStart);
-        if (row.quality !== 'valid' || !nonnegative(row.rainMaxMm) || !(start < end)) continue;
+        if (!(start < end)) continue;
+        const mm = row.quality === 'valid' && nonnegative(row.rainMaxMm) ? row.rainMaxMm : null;
         if (!byDistrict.has(row.district)) byDistrict.set(row.district, []);
-        byDistrict.get(row.district).push({end, start, mm: row.rainMaxMm});
+        byDistrict.get(row.district).push({end, start, mm});
     }
     for (const series of byDistrict.values()) series.sort((a, b) => a.end - b.end);
     return byDistrict;
@@ -61,7 +68,7 @@ function matchRain(series, time) {
         else high = middle;
     }
     const match = series[low - 1];
-    if (!match || time - match.end > MAX_RAIN_AGE_MS) return null;
+    if (!match || match.mm === null || time - match.end > MAX_RAIN_AGE_MS) return null;
     return {mm: match.mm, windowStart: iso(match.start), windowEnd: iso(match.end),
         ageMinutes: (time - match.end) / 60000};
 }
@@ -90,7 +97,8 @@ function analyze(observations) {
             const slot = entry.slots.get(start);
             slot.observedCount++;
             entry.latest = {linkId: row.linkId, observedAt: iso(timestamp),
-                speedKmh: nonnegative(row.speedKmh) ? row.speedKmh : null, quality: row.quality};
+                speedKmh: trustedTimestamp(row) && nonnegative(row.speedKmh) ? row.speedKmh : null,
+                quality: trustedTimestamp(row) ? row.quality : 'timestamp_unverified'};
             if (!hasSpeed(row)) continue;
             const match = matchRain(districtRain, timestamp);
             entry.audit = {...entry.latest, direction: row.direction, district: entry.profile.district,
