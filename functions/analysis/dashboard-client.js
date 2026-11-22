@@ -21,7 +21,7 @@
     });
     const time = value => value ? fullTime.format(new Date(value)) : '—';
     const speed = value => value == null ? '暂无有效车速' : number(value) + ' km/h';
-    const qualities = {valid: '有效', partial: '部分车道缺测', missing: '缺测', no_vehicles: '无车辆'};
+    const qualities = {valid: '有效', partial: '部分车道缺测', missing: '缺测', no_vehicles: '无车辆', timestamp_unverified: '时间戳待核验'};
     const directions = {northbound: '北行', southbound: '南行', eastbound: '东行', westbound: '西行'};
     const hasPeriod = slot => periodFilter.value === 'all' || slot.period === periodFilter.value;
     const asTimestamp = value => new Date(value).valueOf();

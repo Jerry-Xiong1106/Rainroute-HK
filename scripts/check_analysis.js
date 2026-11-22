@@ -16,7 +16,7 @@ assert.equal(expectedWindows(new Date(stamp('07:29:30')), new Date(stamp('07:30:
 const [a, b] = sample.profiles;
 const row = (profile, observedAt, speedKmh, speedVehicleCount, quality = 'valid') => ({
     corridorId: profile.corridorId, direction: profile.direction, linkId: profile.detectorId,
-    observedAt: new Date(stamp(observedAt)), speedKmh, speedVehicleCount, quality
+    observedAt: new Date(stamp(observedAt)), fetchedAt: new Date(stamp(observedAt) + 300000), speedKmh, speedVehicleCount, quality
 });
 const rainRow = (profile, windowEnd, mm) => ({
     district: profile.district, windowEnd: new Date(stamp(windowEnd)),
@@ -43,6 +43,19 @@ assert.equal(compare(result.corridors, 'am').commonCount, 1);
 assert.equal(compare(result.corridors, 'am').rows[0].overall.count, 2);
 assert.equal(compare(result.corridors, 'pm').commonCount, 0);
 assert.equal(analyze({...sample, traffic: [], status: 'empty'}).corridors[0].audit, null);
+
+const boundary = analyze({...input, profiles: [a],
+    traffic: [row(a, '08:30:00', 54, 2)],
+    weather: [rainRow(a, '07:30:00', 0), {...rainRow(a, '08:30:00', null), quality: 'missing'}]});
+assert.equal(boundary.corridors[0].slots[0].rainClass, 'unmatched');
+assert.equal(boundary.corridors[0].slots[0].rain, null);
+
+const suspect = {...row(a, '07:32:00', 90, 2), fetchedAt: new Date(stamp('07:31:00'))};
+const checkTime = traffic => analyze({...input, profiles: [a], traffic}).corridors[0];
+assert.equal(checkTime([suspect]).slots[0].validCount, 0);
+assert.equal(checkTime([suspect]).latest.quality, 'timestamp_unverified');
+assert.equal(checkTime([suspect]).latest.speedKmh, null);
+assert.equal(checkTime([{...suspect, timestampQc: 'confirmed_by_official_archive'}]).slots[0].validCount, 1);
 
 const observed = analyze(sample);
 assert.deepEqual(observed.corridors.map(item => item.profile.corridorId), ['C1', 'C2', 'C3', 'C4', 'C5']);
