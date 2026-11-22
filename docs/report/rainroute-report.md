@@ -56,7 +56,9 @@ Node-RED 对天气每 5 分钟、对交通每 1 分钟发送请求。天气保�
 3. 打开 `http://127.0.0.1:1880/rainroute/status` 查看来源时间与轮询状态。然后打开 `http://127.0.0.1:1880/rainroute/dashboard`，通过原始观测接口核对至少一个车速点。
 4. 运行 `node scripts/check_analysis.js` 校验分析规则。运行 `node scripts/build_demo.js` 可生成使用仓库内历史样本的演示。
 
-A 负责数据源、采集、存储、查询和环境配置。B 负责数据匹配方法、Dashboard、联调核对、样本演示和报告统稿。本次使用 Windows 上的 Node-RED 4.1.0 与 MongoDB 8.0.38 完成真实联调。最终提交前仍需在干净的 Docker 环境联合验收，并补齐正式采集时段、每条走廊的样本覆盖及雨况，再统一导出 Flow、Docker 描述和报告。
+A 负责数据源、采集、存储、查询和环境配置。B 负责数据匹配方法、Dashboard、联调核对、样本演示和报告统稿。在 Windows 原生运行环境完成首次真实联调后，又从空数据库启动独立的 Docker Compose 项目完成快速验收。Docker 测试在五条走廊查到真实数据，核对 C1 香港时间 11:38:00 的 61.53 km/h 车速与观测接口一致。[Docker 验收截图](figures/docker-smoke.png)
+
+正式分析使用 A 导出的固定时间范围数据，由 B 记录各走廊样本覆盖、缺口和雨况。最终提交前，双方以拟提交版本再次从空库复现，再统一导出 Flow、Docker 描述和报告。
 
 ## 6. 数据来源
 
