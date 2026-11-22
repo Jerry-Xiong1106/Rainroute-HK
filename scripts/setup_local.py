@@ -82,11 +82,15 @@ def main():
 
     env = ROOT / ".env"
     if not env.exists():
+        # Docker Desktop mounts Windows directories into a Linux container.
+        # Windows does not expose POSIX user IDs, so use the image default.
+        uid = os.getuid() if hasattr(os, "getuid") else 1000
+        gid = os.getgid() if hasattr(os, "getgid") else 1000
         fd = os.open(env, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             for name in ("MONGO_ROOT_PASSWORD", "HKO_MONGO_PASSWORD"):
                 handle.write(f"{name}={secrets.token_hex(24)}\n")
-            handle.write(f"LOCAL_UID={os.getuid()}\nLOCAL_GID={os.getgid()}\nNODE_RED_PORT=1880\n")
+            handle.write(f"LOCAL_UID={uid}\nLOCAL_GID={gid}\nNODE_RED_PORT=1880\n")
     if example is not None:
         with target.open("x", encoding="utf-8") as handle:
             handle.write(example)

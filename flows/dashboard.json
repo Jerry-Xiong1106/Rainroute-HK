@@ -1,0 +1,57 @@
+[
+  {
+    "id": "rr-b-dashboard-tab",
+    "type": "tab",
+    "label": "RainRoute B · Dashboard",
+    "disabled": false,
+    "info": "Interactive RainRoute corridor dashboard."
+  },
+  {
+    "id": "rr-b-dashboard-in",
+    "type": "http in",
+    "z": "rr-b-dashboard-tab",
+    "name": "/rainroute/dashboard",
+    "url": "/rainroute/dashboard",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 100,
+    "wires": [
+      [
+        "rr-b-dashboard-handle"
+      ]
+    ]
+  },
+  {
+    "id": "rr-b-dashboard-handle",
+    "type": "function",
+    "z": "rr-b-dashboard-tab",
+    "name": "Dashboard",
+    "func": "const rr = global.get('rainroute');\nmsg.headers = {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'};\nmsg.payload = rr.dashboardPage();\nreturn msg;",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 460,
+    "y": 100,
+    "wires": [
+      [
+        "rr-b-dashboard-out"
+      ]
+    ]
+  },
+  {
+    "id": "rr-b-dashboard-out",
+    "type": "http response",
+    "z": "rr-b-dashboard-tab",
+    "name": "HTTP response",
+    "statusCode": "",
+    "headers": {},
+    "x": 690,
+    "y": 100,
+    "wires": []
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "rr-b-analysis-tab",
+    "type": "tab",
+    "label": "RainRoute B · Analysis",
+    "disabled": false,
+    "info": "Analyze observations using data contract v1."
+  },
+  {
+    "id": "rr-b-analysis-in",
+    "type": "http in",
+    "z": "rr-b-analysis-tab",
+    "name": "/rainroute/api/analysis",
+    "url": "/rainroute/api/analysis",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 100,
+    "wires": [
+      [
+        "rr-b-analysis-handle"
+      ]
+    ]
+  },
+  {
+    "id": "rr-b-analysis-handle",
+    "type": "function",
+    "z": "rr-b-analysis-tab",
+    "name": "Analysis",
+    "func": "const rr = global.get('rainroute');\nmsg.headers = {'cache-control': 'no-store'};\ntry {\n    const result = await rr.observations(msg.req.query || {});\n    msg.statusCode = result.code;\n    msg.payload = result.code === 200 ? rr.analyze(result.body) : result.body;\n} catch (error) {\n    node.warn(error.message);\n    msg.statusCode = 503;\n    msg.payload = {schemaVersion: 1, status: 'error', error: 'Project data temporarily unavailable'};\n}\nreturn msg;",
+    "outputs": 1,
+    "timeout": 25,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 460,
+    "y": 100,
+    "wires": [
+      [
+        "rr-b-analysis-out"
+      ]
+    ]
+  },
+  {
+    "id": "rr-b-analysis-out",
+    "type": "http response",
+    "z": "rr-b-analysis-tab",
+    "name": "HTTP response",
+    "statusCode": "",
+    "headers": {},
+    "x": 690,
+    "y": 100,
+    "wires": []
+  }
+]
