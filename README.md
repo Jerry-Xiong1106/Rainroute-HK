@@ -44,7 +44,7 @@ A 提供 Docker、走廊配置、官方数据采集、MongoDB、查询与状态�
 - [实时 Dashboard](http://127.0.0.1:1880/rainroute/dashboard) 展示 C1–C5、趋势、原始点核对与共同期对比。
 - `/rainroute/api/analysis` 接收与原始观测接口相同的查询条件。指定固定时段可在 Dashboard URL 同时传入带时区的 `from` 与 `to`。
 - `node scripts/check_analysis.js` 检查分析边界和仓库真实样本。运行 `node scripts/build_demo.js` 后打开 `demo/index.html`，可体验非实时的样本演示。
-- B 组方法、实际抽查结果和复现验收清单见 [报告章节](docs/report/b-analysis-dashboard.md)。
+- A/B 系统与联调见 [报告整合稿](docs/report/rainroute-report.md)。B 组详细方法、实际核对结果和验收清单见 [分析章节](docs/report/b-analysis-dashboard.md)。
 
 ## B 组交接背景
 

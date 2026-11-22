@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {analyze, compare, period} = require('../functions/analysis/analyze');
+const {analyze, compare, period, expectedWindows} = require('../functions/analysis/analyze');
 const sample = require('../samples/api-observations.json');
 const stamp = value => new Date('2026-11-23T' + value + '+08:00').valueOf();
 
@@ -10,6 +10,8 @@ for (const [clock, category] of [
     ['17:30:00', 'pm'], ['19:30:00', 'off']
 ]) assert.equal(period(stamp(clock)), category);
 assert.equal(period(Date.parse('2026-11-22T08:00+08:00')), 'weekend');
+assert.equal(expectedWindows(new Date(stamp('07:29:30')), new Date(stamp('07:30:31')), 'all'), 3);
+assert.equal(expectedWindows(new Date(stamp('07:29:30')), new Date(stamp('07:30:31')), 'am'), 1);
 
 const [a, b] = sample.profiles;
 const row = (profile, observedAt, speedKmh, speedVehicleCount, quality = 'valid') => ({

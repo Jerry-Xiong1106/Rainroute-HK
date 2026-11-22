@@ -21,6 +21,24 @@ function period(time) {
     return 'off';
 }
 
+function expectedInSlot(from, to, start) {
+    return Math.max(0,
+        Math.min(Math.floor((to - 1) / OBSERVATION_MS), (start + SLOT_MS) / OBSERVATION_MS) -
+        Math.max(Math.ceil(from / OBSERVATION_MS) - 1, start / OBSERVATION_MS));
+}
+
+function expectedWindows(fromValue, toValue, selectedPeriod) {
+    const from = timeOf(fromValue);
+    const to = timeOf(toValue);
+    let count = 0;
+    for (let start = Math.floor((from - 1) / SLOT_MS) * SLOT_MS; start < to; start += SLOT_MS) {
+        if (selectedPeriod === 'all' || selectedPeriod === period(start)) {
+            count += expectedInSlot(from, to, start);
+        }
+    }
+    return count;
+}
+
 function indexRain(rows) {
     const byDistrict = new Map();
     for (const row of rows) {
@@ -96,9 +114,7 @@ function analyze(observations) {
         slotMinutes: SLOT_MS / 60000, corridors: [...entries.values()].map(entry => ({
             profile: entry.profile, latest: entry.latest, audit: entry.audit, auditByPeriod: entry.auditByPeriod,
             slots: [...entry.slots.values()].map(slot => {
-                const expected = Math.max(0,
-                    Math.min(Math.floor((to - 1) / OBSERVATION_MS), (slot.start + SLOT_MS) / OBSERVATION_MS) -
-                    Math.max(Math.ceil(from / OBSERVATION_MS) - 1, slot.start / OBSERVATION_MS));
+                const expected = expectedInSlot(from, to, slot.start);
                 let rainClass = 'unmatched';
                 if (slot.wetCount && slot.dryCount) rainClass = 'mixed';
                 else if (slot.validCount && slot.wetCount === slot.validCount) rainClass = 'wet';
@@ -136,6 +152,6 @@ function compare(corridors, selectedPeriod) {
         })};
 }
 
-const analytics = {analyze, compare, period};
+const analytics = {analyze, compare, period, expectedWindows};
 if (typeof module === 'object' && module.exports) module.exports = analytics;
 else window.rainrouteAnalytics = analytics;

@@ -12,6 +12,9 @@
     const clock = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Hong_Kong', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     });
+    const shortClock = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Hong_Kong', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
     const fullTime = new Intl.DateTimeFormat('sv-SE', {
         timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -165,7 +168,8 @@
         canvas.height = height * ratio;
         const ctx = canvas.getContext('2d');
         ctx.scale(ratio, ratio);
-        plotMessage.textContent = slots.length ? valid + ' 个有效车速窗口 / ' + available + ' 个已入库窗口'
+        const expected = result && window.rainrouteAnalytics.expectedWindows(result.from, result.to, periodFilter.value);
+        plotMessage.textContent = slots.length ? '有效 ' + valid + ' · 已入库 ' + available + ' · 预计 ' + expected + ' 个窗口'
             : (result ? '此筛选条件下暂无有效车速，请切换走廊或时段。' : '暂无可展示的观测数据。');
         parent.dataset.validPoints = String(slots.length);
         if (!slots.length && !audit) {
@@ -199,10 +203,12 @@
         for (const n of [0, speedMax / 2, speedMax]) rule(sy(n), n);
         for (const n of [0, rainMax]) rule(ry(n), n);
         const interval = result.slotMinutes * 60000;
+        const visibleCenter = bucketStart =>
+            (Math.max(start, bucketStart) + Math.min(finish, bucketStart + interval)) / 2;
         ctx.fillStyle = '#24867f';
         for (const slot of slots) {
             if (!slot.rain) continue;
-            const center = asTimestamp(slot.start) + interval / 2;
+            const center = visibleCenter(asTimestamp(slot.start));
             const y = ry(slot.rain.mm);
             ctx.fillRect(x(center) - 3, Math.min(y, bottom - 2), 6, Math.max(2, bottom - y));
         }
@@ -212,7 +218,7 @@
         let previous = null;
         for (const slot of slots) {
             const time = asTimestamp(slot.start);
-            const point = [x(time + interval / 2), sy(slot.speedKmh)];
+            const point = [x(visibleCenter(time)), sy(slot.speedKmh)];
             if (previous && time - previous.time === interval) {
                 ctx.beginPath();
                 ctx.moveTo(...previous.point);
@@ -235,8 +241,9 @@
         const ticks = width < 400 ? 3 : 5;
         for (let i = 0; i <= ticks; i++) {
             const ts = start + i / ticks * (finish - start);
-            const label = clock.format(new Date(ts));
-            ctx.fillText(label, Math.min(right - 27, Math.max(0, x(ts) - 15)), height - 10);
+            const label = (finish - start < 10 * 60000 ? shortClock : clock).format(new Date(ts));
+            const labelWidth = ctx.measureText(label).width;
+            ctx.fillText(label, Math.min(width - labelWidth, Math.max(0, x(ts) - labelWidth / 2)), height - 10);
         }
         canvas.setAttribute('aria-label', selected.profile.name + '车速与雨量，' + valid + ' 个有效车速窗口');
     }
@@ -253,8 +260,10 @@
             return;
         }
         const summary = window.rainrouteAnalytics.compare(items, periodFilter.value);
+        const periodLabel = summary.commonCount === 1 ? time(summary.first) + '（桶起点）'
+            : time(summary.first) + ' 至 ' + time(summary.last) + '（首末桶起点）';
         byId('compare-status').textContent = summary.commonCount
-            ? '共同有效时段 ' + summary.commonCount + ' 个 · ' + time(summary.first) + ' 至 ' + time(summary.last) + '（末个时段起点）'
+            ? '共同有效时段 ' + summary.commonCount + ' 个 · ' + periodLabel
             : '当前选择没有共同有效时段，请缩小走廊范围或切换时段。';
         for (const row of summary.rows) {
             const tr = create('tr');
