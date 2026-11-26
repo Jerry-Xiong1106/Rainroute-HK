@@ -1,0 +1,210 @@
+{
+  "snapshotId": "observations-20261124",
+  "schemaVersion": 1,
+  "pausedAtHongKong": "2026-11-24T20:49:56+08:00",
+  "storageTimestamp": "UTC ISO 8601",
+  "displayTimezone": "Asia/Hong_Kong",
+  "traffic": {
+    "rows": 218398,
+    "firstObservedAt": "2026-10-31T16:00:00.000Z",
+    "lastObservedAt": "2026-11-24T12:43:00.000Z",
+    "quality": {
+      "missing": 973,
+      "no_vehicles": 9697,
+      "valid": 207728
+    },
+    "origin": {
+      "TD_OFFICIAL_ARCHIVE": 212182,
+      "live": 6216
+    },
+    "timeField": "observedAt",
+    "groups": {
+      "C1": {
+        "rows": 32045,
+        "firstObservedAt": "2026-11-05T17:59:30.000Z",
+        "lastObservedAt": "2026-11-24T07:39:30.000Z",
+        "quality": {
+          "missing": 307,
+          "no_vehicles": 361,
+          "valid": 31377
+        },
+        "origin": {
+          "TD_OFFICIAL_ARCHIVE": 30957,
+          "live": 1088
+        }
+      },
+      "C2": {
+        "rows": 46667,
+        "firstObservedAt": "2026-10-31T16:00:00.000Z",
+        "lastObservedAt": "2026-11-24T12:43:00.000Z",
+        "quality": {
+          "missing": 348,
+          "no_vehicles": 1332,
+          "valid": 44987
+        },
+        "origin": {
+          "TD_OFFICIAL_ARCHIVE": 45377,
+          "live": 1290
+        }
+      },
+      "C3": {
+        "rows": 47052,
+        "firstObservedAt": "2026-10-31T16:00:00.000Z",
+        "lastObservedAt": "2026-11-24T12:43:00.000Z",
+        "quality": {
+          "missing": 318,
+          "no_vehicles": 375,
+          "valid": 46359
+        },
+        "origin": {
+          "TD_OFFICIAL_ARCHIVE": 45754,
+          "live": 1298
+        }
+      },
+      "C4": {
+        "rows": 46304,
+        "firstObservedAt": "2026-10-31T16:00:00.000Z",
+        "lastObservedAt": "2026-11-24T12:43:00.000Z",
+        "quality": {
+          "no_vehicles": 303,
+          "valid": 46001
+        },
+        "origin": {
+          "TD_OFFICIAL_ARCHIVE": 45037,
+          "live": 1267
+        }
+      },
+      "C5": {
+        "rows": 46330,
+        "firstObservedAt": "2026-10-31T16:00:00.000Z",
+        "lastObservedAt": "2026-11-24T12:43:00.000Z",
+        "quality": {
+          "no_vehicles": 7326,
+          "valid": 39004
+        },
+        "origin": {
+          "TD_OFFICIAL_ARCHIVE": 45057,
+          "live": 1273
+        }
+      }
+    }
+  },
+  "weather": {
+    "rows": 2730,
+    "firstObservedAt": "2026-10-31T16:45:00.000Z",
+    "lastObservedAt": "2026-11-24T11:45:00.000Z",
+    "quality": {
+      "missing": 247,
+      "valid": 2483
+    },
+    "origin": {
+      "HKO_REGIONAL_ARCHIVE": 2582,
+      "live": 148
+    },
+    "timeField": "windowEnd",
+    "groups": {
+      "Kwun Tong": {
+        "rows": 546,
+        "firstObservedAt": "2026-10-31T16:45:00.000Z",
+        "lastObservedAt": "2026-11-24T11:45:00.000Z",
+        "quality": {
+          "missing": 53,
+          "valid": 493
+        },
+        "origin": {
+          "HKO_REGIONAL_ARCHIVE": 516,
+          "live": 30
+        }
+      },
+      "Sha Tin": {
+        "rows": 546,
+        "firstObservedAt": "2026-10-31T16:45:00.000Z",
+        "lastObservedAt": "2026-11-24T11:45:00.000Z",
+        "quality": {
+          "missing": 42,
+          "valid": 504
+        },
+        "origin": {
+          "HKO_REGIONAL_ARCHIVE": 516,
+          "live": 30
+        }
+      },
+      "Southern District": {
+        "rows": 546,
+        "firstObservedAt": "2026-10-31T16:45:00.000Z",
+        "lastObservedAt": "2026-11-24T11:45:00.000Z",
+        "quality": {
+          "missing": 51,
+          "valid": 495
+        },
+        "origin": {
+          "HKO_REGIONAL_ARCHIVE": 517,
+          "live": 29
+        }
+      },
+      "Tsuen Wan": {
+        "rows": 546,
+        "firstObservedAt": "2026-10-31T16:45:00.000Z",
+        "lastObservedAt": "2026-11-24T11:45:00.000Z",
+        "quality": {
+          "missing": 44,
+          "valid": 502
+        },
+        "origin": {
+          "HKO_REGIONAL_ARCHIVE": 516,
+          "live": 30
+        }
+      },
+      "Wan Chai": {
+        "rows": 546,
+        "firstObservedAt": "2026-10-31T16:45:00.000Z",
+        "lastObservedAt": "2026-11-24T11:45:00.000Z",
+        "quality": {
+          "missing": 57,
+          "valid": 489
+        },
+        "origin": {
+          "HKO_REGIONAL_ARCHIVE": 517,
+          "live": 29
+        }
+      }
+    }
+  },
+  "snapshotContains": [
+    "hko.rainroute_traffic",
+    "hko.rainroute_weather"
+  ],
+  "recommendedBaseline": {
+    "from": "2026-11-01T00:00:00+08:00",
+    "to": "2026-11-23T00:00:00+08:00",
+    "rule": "[from,to)"
+  },
+  "replay": {
+    "from": "2026-11-18T09:30:00.000Z",
+    "to": "2026-11-18T11:30:00.000Z",
+    "trafficRows": 884,
+    "weatherRows": 15
+  },
+  "files": {
+    "traffic.ndjson.gz": {
+      "bytes": 3145803,
+      "sha256": "fbed8e76720c064f5d03e7488d966b7620a530272b62ab517a7517c823987b9d"
+    },
+    "weather.ndjson.gz": {
+      "bytes": 18198,
+      "sha256": "e023a76d7b4ec0438db3002d54f166a02375a413cad3f289ad95a0e1b8641568"
+    },
+    "profiles.json": {
+      "bytes": 2745,
+      "sha256": "21c44cc3ab3b7c27dcdca6c319422dd8627b79c32f8e71b3b11d0063a71cd0eb"
+    },
+    "replay-20261118-pm.json": {
+      "bytes": 681551,
+      "sha256": "7546e2a7d00d97ba53531fbf828a13bf84324cb4d40b51d5c343578959bb9c5d"
+    },
+    "rainroute-observations.mongodb.archive.gz": {
+      "bytes": 4844670,
+      "sha256": "5ee24550094a66c02abb3c0f1588cac570cab8a3c7e972d9609114bd88c7e370"
+    }
+  }
+}
