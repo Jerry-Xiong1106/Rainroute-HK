@@ -77,6 +77,8 @@ A 的完整集成在 feat/data-access。评审期间可以从该分支运行。�
 
 负责人 B 的固定数据、雨天回放与 MongoDB 恢复说明见 [观测数据交接](data/README.md)。
 
+恢复快照后，在 Dashboard 的「查询区间」选择「2026-11-18 晚高峰回放」。点选 C5 可查看薄扶林道东行趋势。仅核对 17:45 的原始点时，可打开[固定时段核对页](http://127.0.0.1:1880/rainroute/dashboard?from=2026-11-18T17%3A44%3A30.001%2B08%3A00&to=2026-11-18T17%3A45%3A00.001%2B08%3A00)，选择 C5 后核对 48.43 km/h 和南区 1 mm。统计结果、覆盖图与复现命令见[正式历史观测分析](docs/report/historical-analysis.md)。
+
 ## 协作与提交
 
 - A 管理 config、采集/查询 Flow、functions/ingestion、functions/operations、Docker 与数据契约。B 管理 functions/analysis 和分析、Dashboard 自有 Flow。公共字段在修改前一起评审。

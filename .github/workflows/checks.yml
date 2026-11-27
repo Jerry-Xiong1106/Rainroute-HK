@@ -11,3 +11,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/validate_json.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check_analysis.js
+      - run: node scripts/check_history.js
