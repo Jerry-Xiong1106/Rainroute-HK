@@ -21,6 +21,8 @@ if (values['additional-observations']?.length) {
     });
     const months = [data, ...data.datasets].map(dataset => dataset.days[0].day.slice(0, 7));
     if (new Set(months).size !== months.length) throw new Error('Multiple history datasets start in the same month.');
+    const days = [data, ...data.datasets].flatMap(dataset => dataset.days.map(item => item.day));
+    if (new Set(days).size !== days.length) throw new Error('History datasets must not contain the same date.');
 }
 fs.mkdirSync(path.dirname(values.out), {recursive: true});
 const temporary = values.out + '.tmp-' + process.pid;

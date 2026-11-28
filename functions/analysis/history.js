@@ -4,7 +4,7 @@ const {analyze, compare, period} = require('./analyze');
 const DAY = 86_400_000;
 const SLOT = 900_000;
 const HKT = 28_800_000;
-const periods = ['all', 'am', 'pm'];
+const periods = ['all', 'am', 'pm', 'weekend'];
 const rainClasses = ['wet', 'dry', 'mixed', 'unmatched'];
 const localDate = timestamp => new Date(timestamp + HKT).toISOString().slice(0, 10);
 const midnight = day => Date.parse(day + 'T00:00:00+08:00');
@@ -115,7 +115,8 @@ function buildHistory(observations, label, cases = []) {
     }
     const analysis = analyze({...observations, traffic: traffic.filter(row => {
         const end = Date.parse(row.observedAt);
-        return end > from && end < to;
+        // A row stamped at midnight describes the 30 seconds just before midnight.
+        return end > from && end <= to;
     }), weather: weather.filter(row => {
         const end = Date.parse(row.windowEnd);
         return end >= from - 3_600_000 && end < to;
@@ -133,8 +134,8 @@ function buildHistory(observations, label, cases = []) {
         archiveOnly: observations.historyArchiveOnly === true,
         publicHolidays: Array.from(holidays),
         days: days.map(day => ({day, periods: measure(analysis.corridors, [day], holidays)})),
-        weeks: [...weeks].map(([start, coveredDays]) => ({
-            start, days: dates(midnight(start), midnight(start) + 7 * DAY),
+        weeks: [...weeks.values()].map(coveredDays => ({
+            start: coveredDays[0], days: coveredDays,
             complete: coveredDays.length === 7,
             periods: measure(analysis.corridors, coveredDays, holidays)
         })),

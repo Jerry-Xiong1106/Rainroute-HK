@@ -94,6 +94,7 @@
     function weekColumns(rows) {
         const max = Math.max(40, Math.ceil(Math.max(0, ...rows.map(row => row.value ?? 0)) / 20) * 20);
         const figure = el('div', null, 'week-columns');
+        figure.style.setProperty('--week-days', rows.length);
         const axis = el('div', null, 'week-axis');
         axis.setAttribute('aria-hidden', 'true');
         for (let i = 4; i >= 0; i--) axis.append(el('span', max * i / 4));

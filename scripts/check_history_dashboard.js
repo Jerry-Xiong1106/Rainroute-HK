@@ -17,7 +17,8 @@ const input = {
     from: stamp('01', '00:00:00'), to: stamp('09', '00:00:00'), profiles,
     traffic: [
         ...rows('01', '00:00:00', 90), ...rows('02', '07:30:30', 60),
-        ...rows('03', '07:30:30', 30, profiles.slice(0, 4)), ...rows('07', '07:30:30', 20, [profiles[0]])
+        ...rows('03', '07:30:30', 30, profiles.slice(0, 4)), ...rows('07', '07:30:30', 20, [profiles[0]]),
+        ...rows('09', '00:00:00', 24, [profiles[0]])
     ],
     weather: [rain('02', 0), rain('03', 4), rain('07', 4)]
 };
@@ -28,6 +29,8 @@ const replay = {
 const history = buildHistory(input, '11 月测试', [replay]);
 assert.equal(history.weeks.length, 2);
 assert.equal(history.weeks[0].complete, false);
+assert.deepEqual(history.weeks[0].days, ['2026-11-01']);
+assert.equal(history.weeks[0].start, '2026-11-01');
 assert.equal(history.days[0].periods.all.common, 0);
 assert.equal(history.days[0].periods.am.expected, 0);
 const week = history.weeks[1];
@@ -35,10 +38,13 @@ assert.equal(week.days.length, 7);
 assert.equal(week.days.at(-1), '2026-11-08');
 assert.equal(week.periods.all.expected, 672);
 assert.equal(week.periods.am.expected, 40);
+assert.equal(week.periods.weekend.expected, 192);
+assert.equal(week.periods.weekend.rows[0].slots, 2);
+assert.equal(history.days.at(-1).periods.weekend.rows[0].speedKmh, 24);
 assert.equal(week.periods.all.common, 1);
 for (const row of week.periods.all.rows) assert.equal(row.commonSpeedKmh, 60);
 const road = week.periods.all.rows[0];
-assert.deepEqual(road.composition, {wet: 2, dry: 1, mixed: 0, unmatched: 0});
+assert.deepEqual(road.composition, {wet: 2, dry: 1, mixed: 0, unmatched: 1});
 assert.equal(road.comparison.wet.slots, 1);
 assert.equal(road.comparison.wet.speedKmh, 30);
 assert.equal(road.comparison.dry.speedKmh, 60);

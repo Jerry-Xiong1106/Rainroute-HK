@@ -360,6 +360,18 @@
         renderComparison();
     }
 
+    function updatePeriodOptions() {
+        const from = asTimestamp(result?.from);
+        const interval = (result?.slotMinutes ?? 15) * 60000;
+        const lowerBound = from % interval === 0 ? new Date(from + 1) : result?.from;
+        for (const option of periodFilter.options) {
+            option.disabled = Boolean(result && option.value !== 'all' &&
+                !window.rainrouteAnalytics.expectedWindows(lowerBound, result.to, option.value));
+            option.label = option.textContent + (option.disabled ? '（本区间不适用）' : '');
+        }
+        if (periodFilter.selectedOptions[0]?.disabled) periodFilter.value = 'all';
+    }
+
     async function load() {
         if (loading) {
             reloadRequested = true;
@@ -378,7 +390,7 @@
                 corridor.audit = activeCase.audit;
                 corridor.auditByPeriod[window.rainrouteAnalytics.period(asTimestamp(activeCase.audit.observedAt) - 1)] =
                     activeCase.audit;
-                byId('mode').textContent = '历史档案 · 事件回放';
+                byId('mode').textContent = '已保存观测 · 事件回放';
             } else if (sample) {
                 result = window.rainrouteAnalytics.analyze(sample);
             } else {
@@ -422,13 +434,14 @@
                     ? '本机暂无回放观测，请先恢复正式快照 · ' : '该区间暂无交通观测 · ';
             }
             setStatus(emptyMessage +
-                time(result.from) + ' 至 ' + time(result.to) + ' · ' + (activeCase || sample ? '档案覆盖 ' : '已入库观测覆盖 ') + covered +
+                time(result.from) + ' 至 ' + time(result.to) + ' · 走廊覆盖 ' + covered +
                 ' / ' + result.corridors.length + ' 条', result.status);
         } catch (error) {
             result = null;
             corridorFilter.disabled = true;
             setStatus(error.message + '。请检查采集状态后重试。', 'error');
         } finally {
+            updatePeriodOptions();
             loading = false;
             refresh.disabled = false;
             rangeFilter.disabled = false;

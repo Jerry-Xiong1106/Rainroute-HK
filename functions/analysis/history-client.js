@@ -14,21 +14,23 @@
     ]));
     const cases = catalog.cases;
     const periods = [['all', '全天'], ['am', '工作日早高峰'], ['pm', '工作日晚高峰']];
+    if ([...datasets.values()].every(dataset => dataset.days[0].periods.weekend)) periods.push(['weekend', '周末全天']);
     const rainfall = [['wet', '有雨'], ['dry', '无雨'], ['mixed', '混合'], ['unmatched', '未完全匹配']];
     const weekdayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    const weekday = day => (new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7;
     const query = new URLSearchParams(location.search);
     const short = day => day.slice(5).replace('-', '/');
     const hkDay = time => new Date(new Date(time).valueOf() + 28_800_000).toISOString().slice(0, 10);
     const speed = value => value == null ? '—' : value.toFixed(1) + ' km/h';
-    const coverage = (n, total) => total ? n + ' / ' + total + '（' + (100 * n / total).toFixed(1) + '%）' : '该日型无此高峰';
-    const range = week => short(week.days[0]) + '–' + short(week.days[6]) + (week.complete ? '' : ' · 部分周');
+    const inactivePeriod = () => state.period === 'weekend' ? '没有周末日期' : '没有适用的工作日';
+    const coverage = (n, total) => total ? n + ' / ' + total + '（' + (100 * n / total).toFixed(1) + '%）' : inactivePeriod();
+    const range = week => short(week.days[0]) + '–' + short(week.days.at(-1)) + (week.complete ? '' : ' · 部分周');
     const dayOf = replay => hkDay(replay.observations.from);
     const defaultCase = cases.at(-1);
     const fromQuery = Date.parse(query.get('from'));
     const requestedDay = Number.isFinite(fromQuery) ? hkDay(fromQuery) : null;
     const defaultMonth = catalog.days[0].day.slice(0, 7);
-    const requestedMonth = requestedDay?.slice(0, 7);
-    const initialMonth = datasets.has(requestedMonth) ? requestedMonth : defaultMonth;
+    const initialMonth = [...datasets].find(([, dataset]) => dataset.days.some(item => item.day === requestedDay))?.[0] ?? defaultMonth;
     let history = datasets.get(initialMonth);
     let days = indexedDays();
     let profiles = indexedProfiles();
@@ -138,11 +140,6 @@
     }
 
     function openDay(day, corridor) {
-        if (window.rainrouteSample || history.archiveOnly) {
-            const matching = cases.find(item => dayOf(item) === day);
-            if (matching) openCase(matching, corridor);
-            return;
-        }
         const from = new Date(day + 'T00:00:00.001+08:00');
         const to = new Date(+from + 86_400_000);
         const params = new URLSearchParams({from: from.toISOString(), to: to.toISOString(), corridor, period: state.period});
@@ -151,10 +148,15 @@
 
     function dayAction(day, corridor, compact = false) {
         const archive = window.rainrouteSample || history.archiveOnly;
-        const matching = cases.some(item => dayOf(item) === day);
+        if (!days.get(day).periods[state.period].expected) return null;
+        const matching = archive && cases.find(item => {
+            if (dayOf(item) !== day) return false;
+            const {from, to} = item.observations;
+            return window.rainrouteAnalytics.expectedWindows(new Date(Date.parse(from) + 1), to, state.period) > 0;
+        });
         if (archive && !matching) return null;
         const label = archive ? '查看该日精选回放' : '查看当日趋势';
-        const action = button(compact ? '查看 ↗' : label + ' ↗', () => openDay(day, corridor));
+        const action = button(compact ? '查看 ↗' : label + ' ↗', () => archive ? openCase(matching, corridor) : openDay(day, corridor));
         if (compact) action.setAttribute('aria-label', day + ' ' + label);
         action.className = 'history-action';
         return action;
@@ -166,8 +168,8 @@
         matrix.setAttribute('aria-label', '各日各走廊有效时段比例');
         const header = matrix.createTHead().insertRow();
         header.append(element('th', '走廊'));
-        week.days.forEach((day, i) => {
-            const cell = element('th', weekdayNames[i]);
+        week.days.forEach(day => {
+            const cell = element('th', weekdayNames[weekday(day)]);
             cell.append(element('div', short(day)));
             if (holidays.has(day)) cell.title = '公众假期';
             cell.scope = 'col';
@@ -215,7 +217,7 @@
         const current = (isDay ? days.get(state.day) : week).periods[state.period];
         const common = state.scope === 'common';
         const hasIndividual = current.rows.some(row => row.slots > 0);
-        byId('history-status').textContent = '五路共同覆盖 ' + coverage(current.common, current.expected) +
+        byId('history-status').textContent = (current.expected ? '五路共同覆盖 ' : '') + coverage(current.common, current.expected) +
             (common && current.common === 0 && hasIndividual ? ' · 可切换至各路有效' : '');
         const rows = current.rows;
         const selectedSpeed = row => common ? row.commonSpeedKmh : row.speedKmh;
@@ -232,7 +234,7 @@
         } else {
             values = dotChart(rows.map(row => ({
                 label: road(row), marks: [{value: selectedSpeed(row), name: '车速'}],
-                empty: common ? '暂无共同车速' : '暂无有效车速',
+                empty: !current.expected ? inactivePeriod() : common ? '暂无共同车速' : '暂无有效车速',
                 note: '各路覆盖 ' + coverage(row.slots, current.expected)
             })), {format: value => value.toFixed(1)});
         }
@@ -278,8 +280,9 @@
     function single(week) {
         const current = rowFor(week, state.corridor);
         const data = week.periods[state.period];
-        byId('history-status').textContent = range(week) + ' · 有效时段 ' + coverage(current.slots, data.expected);
-        const daily = week.days.map((day, i) => {
+        byId('history-status').textContent = range(week) + ' · ' + (data.expected ? '有效时段 ' : '') + coverage(current.slots, data.expected);
+        const daily = week.days.map(day => {
+            const i = weekday(day);
             const unit = days.get(day);
             const row = rowFor(unit, state.corridor);
             return {day, shortDate: short(day), dayLabel: weekdayNames[i], value: row?.speedKmh,
@@ -294,7 +297,7 @@
                 return [label, speed(row.value), row.note];
             })) : weekColumns(daily);
         const grid = element('div', null, 'dashboard-grid');
-        grid.append(panel('七天车速', '每天按有效车辆数加权 · km/h', dayView),
+        grid.append(panel('周内车速', '每天按有效车辆数加权 · km/h', dayView),
             panel('雨况构成', current.slots + ' 个有效车速时段', composition(current)));
         chart.append(grid);
         const pairedControls = viewButtons('weeklyView', [['dots', '配对点图'], ['table', '数据表']]);
@@ -351,7 +354,8 @@
         }
         if (replay) {
             byId('history-cases').hidden = !cases.length;
-            byId('history-case-source').textContent = activeCase?.source ?? '香港时间';
+            byId('case-source-details').hidden = !activeCase?.source;
+            byId('case-provenance').textContent = activeCase?.source ?? '';
             byId('replay-title').textContent = '车速与降雨回放';
             byId('history-case-options').replaceChildren(...cases.map(item => {
                 const control = button(null, () => openCase(item), item === activeCase);
@@ -367,7 +371,8 @@
         controls.replaceChildren();
         const isOverview = state.page === 'overview';
         byId('history-title').textContent = isOverview ? '五条走廊的车速与覆盖' : profiles.get(state.corridor).name;
-        byId('history-source').textContent = '历史观测 ' + history.days[0].day + ' 至 ' + history.days.at(-1).day + ' · ' + history.label;
+        byId('history-source').textContent = 'RainRoute HK · 交通与降雨观测';
+        byId('history-provenance').textContent = history.days[0].day + ' 至 ' + history.days.at(-1).day + ' · ' + history.label;
         if (datasets.size > 1) controls.append(selector('月份', [...datasets.keys()].sort().map(month => {
             const [year, number] = month.split('-');
             return [month, year + ' 年 ' + Number(number) + ' 月'];
@@ -392,7 +397,7 @@
             controls.append(viewButtons('overviewView', [['dots', '车速点图'], ['table', '数据表']]));
             overview(week);
         } else {
-            controls.append(viewButtons('singleView', [['columns', '七天图'], ['table', '七天表格']]));
+            controls.append(viewButtons('singleView', [['columns', '周内图'], ['table', '数据表']]));
             single(week);
         }
         if (focused && (controls.contains(byId(focused)) || details.contains(byId(focused)))) byId(focused).focus();
