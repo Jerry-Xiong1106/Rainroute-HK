@@ -12,7 +12,7 @@ DATA = ROOT / "data/2026-10"
 HOUR = timedelta(hours=1)
 HK = ZoneInfo("Asia/Hong_Kong")
 HOLIDAYS = {"2026-10-01", "2026-10-19"}
-PROFILES = json.loads((ROOT / "config/corridors.json").read_text())
+PROFILES = json.loads((ROOT / "config/corridors.json").read_text(encoding="utf-8"))
 IDS = [p["corridorId"] for p in PROFILES]
 
 

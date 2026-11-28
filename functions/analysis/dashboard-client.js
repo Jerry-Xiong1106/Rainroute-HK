@@ -33,6 +33,9 @@
     let map;
     let markerLayer;
     let loading = false;
+    let featured = null;
+    let reloadRequested = false;
+    let applyQueryFilters = true;
 
     function create(tag, text, classes) {
         const el = document.createElement(tag);
@@ -286,14 +289,25 @@
     }
 
     async function load() {
-        if (loading) return;
+        if (loading) {
+            reloadRequested = true;
+            return;
+        }
+        const activeCase = featured;
         loading = true;
         refresh.disabled = true;
         rangeFilter.disabled = true;
         byId('raw-link').hidden = true;
         setStatus('正在读取观测数据…', 'loading');
         try {
-            if (sample) {
+            if (activeCase) {
+                result = window.rainrouteAnalytics.analyze(activeCase.observations);
+                const corridor = result.corridors.find(item => item.profile.corridorId === activeCase.auditCorridorId);
+                corridor.audit = activeCase.audit;
+                corridor.auditByPeriod[window.rainrouteAnalytics.period(asTimestamp(activeCase.audit.observedAt) - 1)] =
+                    activeCase.audit;
+                byId('mode').textContent = '历史档案 · 事件回放';
+            } else if (sample) {
                 result = window.rainrouteAnalytics.analyze(sample);
             } else {
                 const to = new Date();
@@ -319,6 +333,16 @@
                 byId('raw-link').hidden = false;
             }
             setupFilters();
+            if (activeCase) {
+                corridorFilter.value = activeCase.corridorId;
+                periodFilter.value = 'all';
+            } else if (applyQueryFilters) {
+                const corridor = pageQuery.get('corridor');
+                const requestedPeriod = pageQuery.get('period');
+                if (result.corridors.some(item => item.profile.corridorId === corridor)) corridorFilter.value = corridor;
+                if ([...periodFilter.options].some(option => option.value === requestedPeriod)) periodFilter.value = requestedPeriod;
+                applyQueryFilters = false;
+            }
             const covered = result.corridors.filter(item => item.latest).length;
             let emptyMessage = '';
             if (result.status === 'empty') {
@@ -336,7 +360,12 @@
             loading = false;
             refresh.disabled = false;
             rangeFilter.disabled = false;
-            render();
+            if (reloadRequested) {
+                reloadRequested = false;
+                load();
+            } else {
+                render();
+            }
         }
     }
 
@@ -349,10 +378,28 @@
         for (const id of ['range-label', 'refresh', 'raw-link', 'status-link']) byId(id).hidden = true;
     }
     refresh.addEventListener('click', load);
-    rangeFilter.addEventListener('change', load);
+    rangeFilter.addEventListener('change', () => {
+        featured = null;
+        rangeFilter.querySelector('option[value="archive"]')?.remove();
+        window.dispatchEvent(new Event('rainroute:live'));
+        load();
+    });
+    window.addEventListener('rainroute:feature', event => {
+        featured = event.detail;
+        if (!rangeFilter.querySelector('option[value="archive"]')) {
+            const option = new Option('所选历史档案', 'archive');
+            option.disabled = true;
+            rangeFilter.append(option);
+        }
+        rangeFilter.value = 'archive';
+        load();
+    });
     corridorFilter.addEventListener('change', render);
     periodFilter.addEventListener('change', render);
     new ResizeObserver(renderTrend).observe(canvas);
     window.addEventListener('load', renderCorridors, {once: true});
-    load();
+    window.addEventListener('rainroute:observe', () => {
+        if (!result && !loading) load();
+    });
+    if (!window.rainrouteHistory || fixedRange) load();
 })();

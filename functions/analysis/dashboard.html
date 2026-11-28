@@ -21,6 +21,25 @@
     </div>
 </header>
 <main class="wrap">
+    <nav class="history-tabs" id="history-nav" aria-label="Dashboard 模块" hidden>
+        <button type="button" data-page="overview" aria-pressed="false">路况总览</button>
+        <button type="button" data-page="single" aria-pressed="false">单路分析</button>
+        <button type="button" data-page="replay" aria-pressed="false">事件回放</button>
+    </nav>
+    <section id="history-view" hidden aria-labelledby="history-title">
+        <div class="panel history-panel">
+            <div class="panel-header"><h2 id="history-title"></h2><p id="history-source"></p></div>
+            <div id="history-controls" class="controls"></div>
+            <p id="history-status" class="compare-status" aria-live="polite"></p>
+            <div id="history-chart"></div>
+            <div id="history-details"></div>
+        </div>
+    </section>
+    <div id="observation-view">
+    <section id="history-cases" class="panel history-panel" aria-labelledby="history-cases-title" hidden>
+        <div class="panel-header"><h2 id="history-cases-title">事件回放</h2><p id="history-case-source"></p></div>
+        <div class="controls" id="history-case-options"></div>
+    </section>
     <section class="controls" aria-label="查询条件">
         <label>趋势走廊 <select id="corridor" disabled></select></label>
         <label id="range-label">查询区间 <select id="range"><option value="2">最近 2 小时</option><option value="6">最近 6 小时</option><option value="24">最近 24 小时</option><option value="replay">2026-11-18 晚高峰回放</option></select></label>
@@ -56,10 +75,12 @@
         </div>
         <p class="panel-note">雨量用分区最大值，0 mm 算作无雨。雨量窗口结束时间不得晚于车速观测，最大允许相差 60 分钟。缺雨量及雨况混合的时段只计入共同期。观测关联受日期、路段和样本覆盖影响。</p>
     </section>
+    </div>
 </main>
 <footer class="wrap"><span>资料来源　香港天文台 · 香港运输署</span><a href="https://data.gov.hk/">香港资料一线通</a><a id="raw-link" href="/rainroute/api/observations">原始观测接口</a><a id="status-link" href="/rainroute/status">采集状态</a></footer>
 <script>/* RAINROUTE_ANALYTICS */</script>
 <script>/* RAINROUTE_SAMPLE */</script>
 <script>/* RAINROUTE_UI */</script>
+<script>/* RAINROUTE_HISTORY_UI */</script>
 </body>
 </html>

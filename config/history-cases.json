@@ -1,0 +1,16 @@
+[
+    {
+        "label": "10 月 2 日 · 荃湾雨量增强与减弱",
+        "source": "2026 年 10 月香港天文台与运输署档案",
+        "corridorId": "C2",
+        "pointTime": "2026-10-02T17:45:00+08:00",
+        "file": "runtime/cases/october-rise-fall.json"
+    },
+    {
+        "label": "11 月 18 日 · 南区晚高峰",
+        "source": "停采快照 observations-20261124",
+        "corridorId": "C5",
+        "pointTime": "2026-11-18T17:45:00+08:00",
+        "file": "runtime/cases/november-evening.json"
+    }
+]
