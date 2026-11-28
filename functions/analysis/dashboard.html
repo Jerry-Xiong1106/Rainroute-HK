@@ -8,6 +8,23 @@
 <style>/* RAINROUTE_STYLES */</style>
 </head>
 <body>
+<section class="entry-screen" id="entry-screen" aria-labelledby="entry-title" hidden>
+    <div class="entry-backdrop" aria-hidden="true">
+        <div class="entry-map">
+            <img id="entry-terrain" alt="">
+            <canvas id="entry-roads" width="1000" height="650"></canvas>
+            <canvas id="entry-flow" width="1000" height="650"></canvas>
+        </div>
+    </div>
+    <div class="entry-content">
+        <span class="brand-mark entry-mark" aria-hidden="true"></span>
+        <h1 id="entry-title">RainRoute <span>HK</span></h1>
+        <p>香港道路车速与降雨观测</p>
+        <button id="enter-dashboard" class="entry-button" type="button"><span>进入系统</span><span aria-hidden="true">→</span></button>
+    </div>
+    <p class="entry-hint">轻触地图，让雨纹沿路网扩散</p>
+</section>
+<div id="dashboard-shell">
 <header class="mast">
     <div class="wrap mast-inner">
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>RainRoute <span>HK</span></h1></div>
@@ -16,7 +33,10 @@
             <button type="button" data-page="single" aria-pressed="false">单路分析</button>
             <button type="button" data-page="replay" aria-pressed="false">事件回放</button>
         </nav>
-        <span class="zone">香港时间 · UTC+8</span>
+        <div class="mast-tools">
+            <span class="zone">香港时间 · UTC+8</span>
+            <button type="button" class="language-switch" id="language-switch" lang="en">English</button>
+        </div>
     </div>
 </header>
 <main class="wrap">
@@ -80,11 +100,14 @@
     </section>
     </div>
 </main>
-<footer class="wrap"><span>香港天文台 · 香港运输署</span><a href="https://data.gov.hk/">香港资料一线通</a><a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/">海岸线 · Natural Earth</a><a id="raw-link" href="/rainroute/api/observations">原始观测接口</a><a id="status-link" href="/rainroute/status">采集状态</a><span class="footer-course">HKU COMP7503A</span></footer>
+<footer class="wrap"><span>香港天文台 · 香港运输署</span><a href="https://data.gov.hk/">香港资料一线通</a><a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/">海岸线 · Natural Earth</a><a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm/resource/620c4f4f-eac4-472f-9074-dffa2ad596fd">地形 · 香港地政总署</a><a href="https://data.gov.hk/en-data/dataset/hk-td-tis_15-road-network-v2/resource/5688ce09-ae08-417e-889d-18185aa3afe6">道路中心线 · 香港运输署</a><a id="raw-link" href="/rainroute/api/observations">原始观测接口</a><a id="status-link" href="/rainroute/status">采集状态</a><span class="footer-course">HKU COMP7503A</span></footer>
+</div>
 <script>/* RAINROUTE_ANALYTICS */</script>
 <script>/* RAINROUTE_SAMPLE */</script>
+<script>/* RAINROUTE_I18N */</script>
 <script>/* RAINROUTE_VISUALS */</script>
 <script>/* RAINROUTE_UI */</script>
 <script>/* RAINROUTE_HISTORY_UI */</script>
+<script>/* RAINROUTE_ENTRY */</script>
 </body>
 </html>

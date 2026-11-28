@@ -1,5 +1,6 @@
 (() => {
     'use strict';
+    const {t} = window.rainrouteI18n;
 
     const byId = id => document.getElementById(id);
     const controls = ['corridor', 'range', 'period', 'refresh'].map(byId);
@@ -20,7 +21,7 @@
         hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
     });
     const time = value => value ? fullTime.format(new Date(value)) : '—';
-    const speed = value => value == null ? '暂无有效车速' : number(value) + ' km/h';
+    const speed = value => value == null ? t('暂无有效车速') : number(value) + ' km/h';
     const qualities = {valid: '有效', partial: '部分车道缺测', missing: '缺测', no_vehicles: '无车辆', timestamp_unverified: '时间戳待核验'};
     const directions = {northbound: '北行', southbound: '南行', eastbound: '东行', westbound: '西行'};
     const hasPeriod = slot => periodFilter.value === 'all' || slot.period === periodFilter.value;
@@ -42,6 +43,9 @@
     let drawTrace;
     let loading = false;
     let featured = null;
+    let corridorAtlas;
+    let nextMapState;
+    let statusMessage = () => t('正在读取观测数据…');
     let reloadRequested = false;
     let applyQueryFilters = true;
 
@@ -53,16 +57,22 @@
     }
 
     function setStatus(message, state) {
-        const status = byId('status');
-        status.textContent = message;
-        status.dataset.state = state;
+        statusMessage = message;
+        byId('status').textContent = statusMessage();
+        byId('status').dataset.state = state;
+    }
+
+    function renderMode() {
+        const mode = featured ? '已保存观测 · 事件回放' : sample ? '真实历史样本 · 非实时'
+            : fixedRange || rangeFilter.value === 'replay' ? '已入库观测 · 固定时段' : '实时观测';
+        byId('mode').textContent = t(mode);
     }
 
     function setupFilters() {
         const old = corridorFilter.value;
         const profiles = result.corridors.map(item => item.profile);
         corridorFilter.replaceChildren(...profiles.map(p =>
-            new Option(p.corridorId + ' · ' + p.name, p.corridorId)));
+            new Option(p.corridorId + ' · ' + t(p.name), p.corridorId)));
         if (profiles.some(p => p.corridorId === old)) corridorFilter.value = old;
         corridorFilter.disabled = false;
         if (!initialized) {
@@ -70,7 +80,7 @@
             initialized = true;
         }
         const options = byId('compare-options');
-        options.replaceChildren(create('legend', '比较走廊'));
+        options.replaceChildren(create('legend', t('比较走廊')));
         for (const {corridorId, name} of profiles) {
             const label = create('label');
             const checkbox = create('input');
@@ -82,7 +92,7 @@
                 else chosen.delete(corridorId);
                 renderComparison();
             });
-            label.append(checkbox, document.createTextNode(corridorId + ' ' + name));
+            label.append(checkbox, document.createTextNode(corridorId + ' ' + t(name)));
             options.append(label);
         }
     }
@@ -97,22 +107,37 @@
         list.replaceChildren();
         const mapEl = byId('map');
         if (!result) {
-            mapEl.replaceChildren(create('span', '等待观测数据'));
+            corridorAtlas?.dispose();
+            corridorAtlas = null;
+            mapEl.replaceChildren(create('span', t('等待观测数据')));
             return;
         }
-        mapEl.replaceChildren(window.rainrouteVisuals.atlas(result.corridors.map(({profile, latest}) => ({
-            profile, active: profile.corridorId === corridorFilter.value, missing: latest?.speedKmh == null,
-            detail: speed(latest?.speedKmh)
-        })), selectCorridor));
+        const points = result.corridors.map(({profile, latest}) => ({
+            profile, active: profile.corridorId === corridorFilter.value,
+            value: latest?.quality === 'valid' ? latest.speedKmh : null,
+            detail: speed(latest?.quality === 'valid' ? latest.speedKmh : null)
+        }));
+        const key = points.map(p => p.profile.corridorId).join('|');
+        if (!corridorAtlas || corridorAtlas.dataset.corridors !== key) {
+            corridorAtlas?.dispose();
+            corridorAtlas = window.rainrouteVisuals.atlas(points, {
+                onSelect: selectCorridor, caption: t('区间内各路末次观测'), mapState: nextMapState
+            });
+            nextMapState = null;
+            corridorAtlas.dataset.corridors = key;
+            mapEl.replaceChildren(corridorAtlas);
+        } else {
+            corridorAtlas.update(points);
+        }
         for (const {profile: p, latest} of result.corridors) {
             const btn = create('button');
             btn.type = 'button';
             const selected = corridorFilter.value === p.corridorId;
             btn.setAttribute('aria-pressed', String(selected));
             btn.addEventListener('click', () => selectCorridor(p.corridorId));
-            const details = create('span', p.name);
-            const datum = latest ? time(latest.observedAt) + ' · ' + (qualities[latest.quality] || latest.quality)
-                : '该查询区间暂无观测';
+            const details = create('span', t(p.name));
+            const datum = latest ? time(latest.observedAt) + ' · ' + t(qualities[latest.quality] || latest.quality)
+                : t('该查询区间暂无观测');
             details.append(create('small', datum));
             btn.append(create('strong', p.corridorId), details, create('span', speed(latest?.speedKmh), 'speed'));
             const item = create('li');
@@ -125,18 +150,18 @@
         const dl = byId('audit-fields');
         dl.replaceChildren();
         if (!audit) {
-            dl.append(create('div', '当前走廊和时段暂无可核对的原始车速点。'));
+            dl.append(create('div', t('当前走廊和时段暂无可核对的原始车速点。')));
             return;
         }
         const fields = [
-            ['探测器与方向', audit.linkId + ' · ' + (directions[audit.direction] || audit.direction)],
-            ['车速观测结束时间', time(audit.observedAt)],
-            ['原始车速与有效车辆数', number(audit.speedKmh, 2) + ' km/h · ' +
-                number(audit.speedVehicleCount) + ' 辆'],
-            ['分区最大雨量及观测窗口', audit.rain
+            [t('探测器与方向'), audit.linkId + ' · ' + t(directions[audit.direction] || audit.direction)],
+            [t('车速观测结束时间'), time(audit.observedAt)],
+            [t('原始车速与有效车辆数'), number(audit.speedKmh, 2) + ' km/h · ' +
+                t('{0} 辆', number(audit.speedVehicleCount))],
+            [t('分区最大雨量及观测窗口'), audit.rain
                 ? audit.district + ' · ' + number(audit.rain.mm) + ' mm · ' +
-                    time(audit.rain.windowStart) + ' 至 ' + time(audit.rain.windowEnd)
-                : audit.district + ' · 未匹配到有效雨量窗口']
+                    t('{0} 至 {1}', time(audit.rain.windowStart), time(audit.rain.windowEnd))
+                : audit.district + ' · ' + t('未匹配到有效雨量窗口')]
         ];
         for (const [index, [label, value]] of fields.entries()) {
             const field = create('div');
@@ -149,7 +174,7 @@
         const selected = result?.corridors.find(item => item.profile.corridorId === corridorFilter.value);
         const audit = periodFilter.value === 'all' ? selected?.audit : selected?.auditByPeriod?.[periodFilter.value];
         renderAudit(audit);
-        byId('trend-title').textContent = selected ? selected.profile.name : '车速与分区雨量';
+        byId('trend-title').textContent = selected ? t(selected.profile.name) : t('车速与分区雨量');
         const from = asTimestamp(result?.from);
         const to = asTimestamp(result?.to);
         const interval = (result?.slotMinutes ?? 15) * 60000;
@@ -159,15 +184,18 @@
         const valid = slots.reduce((n, slot) => n + slot.validCount, 0);
         const lowerBound = from % interval === 0 ? new Date(from + 1) : result?.from;
         const expected = result && window.rainrouteAnalytics.expectedWindows(lowerBound, result.to, periodFilter.value);
-        plotMessage.textContent = slots.length ? valid + ' 个有效 · ' + observed + ' 个入库 · ' + expected + ' 个预计窗口'
-            : (result ? '此走廊和时段暂无有效车速' : '暂无可展示的观测数据');
+        plotMessage.textContent = slots.length ? t('{0} 个有效 · {1} 个入库 · {2} 个预计窗口', valid, observed, expected)
+            : (result ? t('此走廊和时段暂无有效车速') : t('暂无可展示的观测数据'));
         canvas.parentElement.dataset.validPoints = String(slots.length);
         traceControl.hidden = !slots.length;
         tracePointer = null;
         drawTrace = null;
         if (!slots.length) {
-            canvas.setAttribute('aria-label', '当前筛选没有有效车速');
+            canvas.setAttribute('aria-label', t('当前筛选没有有效车速'));
             canvas.hidden = true;
+            if (result) corridorAtlas?.update(result.corridors.map(({profile}) => ({
+                profile, value: null, detail: speed(null)
+            })), t('当前筛选暂无可同步时段'));
             return;
         }
         canvas.hidden = false;
@@ -190,6 +218,9 @@
         const ry = value => bottom - value / rainMax * (bottom - rainTop);
         const center = start => (Math.max(from, start) + Math.min(to, start + interval)) / 2;
         const byTime = new Map(slots.map(slot => [asTimestamp(slot.start), slot]));
+        const roadSlots = result.corridors.map(({profile, slots}) => ({
+            profile, byTime: new Map(slots.map(slot => [asTimestamp(slot.start), slot.speedKmh]))
+        }));
         const timeline = [];
         for (let time = Math.floor(from / interval) * interval; time < to; time += interval) {
             if (hasPeriod({period: window.rainrouteAnalytics.period(time)})) timeline.push(time);
@@ -202,7 +233,7 @@
             traceKey = key;
         }
         traceSlider.max = String(timeline.length - 1);
-        const labels = {wet: '有雨', dry: '无雨', mixed: '雨况混合', unmatched: '未完全匹配'};
+        const labels = {wet: t('有雨'), dry: t('无雨'), mixed: t('雨况混合'), unmatched: t('未完全匹配')};
         const font = '11px "Atkinson Hyperlegible Next", "Microsoft YaHei UI", sans-serif';
         const numberFont = '11px Consolas, monospace';
         const line = (ax, ay, bx, by, color, weight = 1) => {
@@ -228,14 +259,18 @@
         drawTrace = () => {
             const current = timeline[traceIndex];
             const slot = byTime.get(current);
-            const label = clock.format(new Date(current)) + ' 起';
+            const label = t('{0} 起', clock.format(new Date(current)));
+            corridorAtlas?.update(roadSlots.map(({profile, byTime}) => {
+                const value = byTime.get(current);
+                return {profile, value, detail: speed(value)};
+            }), clock.format(new Date(current)) + ' · ' + t('15 分钟加权车速'));
             traceSlider.value = String(traceIndex);
             traceSlider.setAttribute('aria-valuetext', label);
             const readings = [
-                ['15 分钟时段', label + (slot ? ' · ' + slot.validCount + ' 个有效观测' : ' · 车速缺测')],
-                ['加权车速', slot ? speed(slot.speedKmh) : '—'],
-                ['分区雨量', slot?.rain ? number(slot.rain.mm) + ' mm · ' + labels[slot.rainClass] +
-                    ' · 截至 ' + clock.format(new Date(slot.rain.windowEnd)) : '未匹配到雨量']
+                [t('15 分钟时段'), label + ' · ' + (slot ? t('{0} 个有效观测', slot.validCount) : t('车速缺测'))],
+                [t('加权车速'), slot ? speed(slot.speedKmh) : '—'],
+                [t('分区雨量'), slot?.rain ? number(slot.rain.mm) + ' mm · ' + labels[slot.rainClass] +
+                    ' · ' + t('截至 {0}', clock.format(new Date(slot.rain.windowEnd))) : t('未匹配到雨量')]
             ];
             byId('trace-readings').replaceChildren(...readings.map(([title, value]) => {
                 const field = create('div', title);
@@ -254,8 +289,8 @@
             ctx.fillRect(selectedStart, rainTop, selectedWidth, bottom - rainTop);
             ctx.fillStyle = '#53665e';
             ctx.font = font;
-            ctx.fillText('车速 · km/h', left, top - 12);
-            ctx.fillText('过去一小时分区最大雨量 · mm', left, rainTop - 11);
+            ctx.fillText(t('车速 · km/h'), left, top - 12);
+            ctx.fillText(t('过去一小时分区最大雨量 · mm'), left, rainTop - 11);
             const rule = (y, value) => {
                 line(left, y, right, y, '#d9e4db');
                 ctx.fillStyle = '#53665e';
@@ -316,7 +351,7 @@
             }
         };
         drawTrace();
-        canvas.setAttribute('aria-label', selected.profile.name + '车速与雨量轨道。缺测车速断线。');
+        canvas.setAttribute('aria-label', t('{0}车速与雨量轨道。缺测车速断线。', t(selected.profile.name)));
     }
 
     function renderComparison() {
@@ -331,23 +366,23 @@
             input.disabled = !result || (chosen.size >= 3 && !input.checked);
         }
         if (!items.length) {
-            byId('compare-status').textContent = result ? '请选择至少一条走廊。' : '等待有效观测。';
+            byId('compare-status').textContent = result ? t('请选择至少一条走廊。') : t('等待有效观测。');
             return;
         }
         const summary = window.rainrouteAnalytics.compare(items, periodFilter.value);
-        const periodLabel = summary.commonCount === 1 ? time(summary.first) + '（桶起点）'
-            : time(summary.first) + ' 至 ' + time(summary.last) + '（首末桶起点）';
+        const periodLabel = summary.commonCount === 1 ? t('{0}（桶起点）', time(summary.first))
+            : t('{0}（首末桶起点）', t('{0} 至 {1}', time(summary.first), time(summary.last)));
         byId('compare-status').textContent = summary.commonCount
-            ? '共同有效时段 ' + summary.commonCount + ' 个 · ' + periodLabel
-            : '当前选择没有共同有效时段，请缩小走廊范围或切换时段。';
+            ? t('共同有效时段 {0} 个 · {1}', summary.commonCount, periodLabel)
+            : t('当前选择没有共同有效时段，请缩小走廊范围或切换时段。');
         for (const row of summary.rows) {
             const tr = create('tr');
-            const name = create('th', row.profile.corridorId + ' ' + row.profile.name);
+            const name = create('th', row.profile.corridorId + ' ' + t(row.profile.name));
             name.scope = 'row';
             tr.append(name, create('td', String(row.availableSlots)));
             for (const group of [row.overall, row.wet, row.dry]) {
                 const cell = create('td', speed(group.speedKmh));
-                if (group.count) cell.append(create('small', group.count + ' 个车速窗口 · ' + group.rainWindows + ' 个雨量窗口'));
+                if (group.count) cell.append(create('small', t('{0} 个车速窗口 · {1} 个雨量窗口', group.count, group.rainWindows)));
                 tr.append(cell);
             }
             table.append(tr);
@@ -367,7 +402,7 @@
         for (const option of periodFilter.options) {
             option.disabled = Boolean(result && option.value !== 'all' &&
                 !window.rainrouteAnalytics.expectedWindows(lowerBound, result.to, option.value));
-            option.label = option.textContent + (option.disabled ? '（本区间不适用）' : '');
+            option.label = option.textContent + (option.disabled ? t('（本区间不适用）') : '');
         }
         if (periodFilter.selectedOptions[0]?.disabled) periodFilter.value = 'all';
     }
@@ -382,7 +417,8 @@
         refresh.disabled = true;
         rangeFilter.disabled = true;
         byId('raw-link').hidden = true;
-        setStatus('正在读取观测数据…', 'loading');
+        renderMode();
+        setStatus(() => t('正在读取观测数据…'), 'loading');
         try {
             if (activeCase) {
                 result = window.rainrouteAnalytics.analyze(activeCase.observations);
@@ -390,7 +426,6 @@
                 corridor.audit = activeCase.audit;
                 corridor.auditByPeriod[window.rainrouteAnalytics.period(asTimestamp(activeCase.audit.observedAt) - 1)] =
                     activeCase.audit;
-                byId('mode').textContent = '已保存观测 · 事件回放';
             } else if (sample) {
                 result = window.rainrouteAnalytics.analyze(sample);
             } else {
@@ -406,12 +441,10 @@
                     query.set('from', new Date(+to - Number(rangeFilter.value) * 3600000).toISOString());
                     query.set('to', to.toISOString());
                 }
-                byId('mode').textContent = fixedRange || rangeFilter.value === 'replay'
-                    ? '已入库观测 · 固定时段' : '实时观测';
                 const response = await fetch('/rainroute/api/analysis?' + query, {
                     cache: 'no-store', signal: AbortSignal.timeout(15000)
                 });
-                if (!response.ok) throw new Error(response.status === 503 ? '数据库暂不可用' : '查询失败（HTTP ' + response.status + '）');
+                if (!response.ok) throw Object.assign(new Error('Request failed'), {httpStatus: response.status});
                 result = await response.json();
                 byId('raw-link').href = '/rainroute/api/observations?' + query;
                 byId('raw-link').hidden = false;
@@ -427,19 +460,22 @@
                 if ([...periodFilter.options].some(option => option.value === requestedPeriod)) periodFilter.value = requestedPeriod;
                 applyQueryFilters = false;
             }
-            const covered = result.corridors.filter(item => item.latest).length;
-            let emptyMessage = '';
-            if (result.status === 'empty') {
-                emptyMessage = !sample && !fixedRange && rangeFilter.value === 'replay'
-                    ? '本机暂无回放观测，请先恢复正式快照 · ' : '该区间暂无交通观测 · ';
-            }
-            setStatus(emptyMessage +
-                time(result.from) + ' 至 ' + time(result.to) + ' · 走廊覆盖 ' + covered +
-                ' / ' + result.corridors.length + ' 条', result.status);
+            const {from, to, status, corridors} = result;
+            const covered = corridors.filter(item => item.latest).length;
+            const empty = !sample && !fixedRange && rangeFilter.value === 'replay'
+                ? '本机暂无回放观测，请先恢复正式快照' : '该区间暂无交通观测';
+            setStatus(() => (status === 'empty' ? t(empty) + ' · ' : '') +
+                t('{0} 至 {1}', time(from), time(to)) + ' · ' +
+                t('走廊覆盖 {0} / {1} 条', covered, corridors.length), status);
         } catch (error) {
             result = null;
             corridorFilter.disabled = true;
-            setStatus(error.message + '。请检查采集状态后重试。', 'error');
+            const {httpStatus} = error;
+            setStatus(() => {
+                const problem = httpStatus === 503 ? t('数据库暂不可用') : httpStatus
+                    ? t('查询失败（HTTP {0}）', httpStatus) : t('无法读取观测数据');
+                return problem + t('。请检查采集状态后重试。');
+            }, 'error');
         } finally {
             updatePeriodOptions();
             loading = false;
@@ -454,9 +490,8 @@
         }
     }
 
-    byId('mode').textContent = sample ? '真实历史样本 · 非实时' : '实时观测';
+    renderMode();
     if (fixedRange && !sample) {
-        byId('mode').textContent = '已入库观测 · 固定时段';
         byId('range-label').hidden = true;
     }
     if (sample) {
@@ -472,12 +507,26 @@
     window.addEventListener('rainroute:feature', event => {
         featured = event.detail;
         if (!rangeFilter.querySelector('option[value="archive"]')) {
-            const option = new Option('所选历史档案', 'archive');
+            const option = new Option(t('所选历史档案'), 'archive');
             option.disabled = true;
             rangeFilter.append(option);
         }
         rangeFilter.value = 'archive';
         load();
+    });
+    window.addEventListener('rainroute:language', () => {
+        renderMode();
+        byId('status').textContent = statusMessage();
+        const archivedOption = rangeFilter.querySelector('option[value="archive"]');
+        if (archivedOption) archivedOption.textContent = t('所选历史档案');
+        updatePeriodOptions();
+        if (result) setupFilters();
+        if (corridorAtlas) {
+            nextMapState = corridorAtlas.getState();
+            corridorAtlas.dispose();
+            corridorAtlas = null;
+        }
+        render();
     });
     corridorFilter.addEventListener('change', render);
     periodFilter.addEventListener('change', render);
@@ -488,7 +537,6 @@
         drawTrace?.();
     });
     new ResizeObserver(renderTrend).observe(byId('plot-wrap'));
-    window.addEventListener('load', renderCorridors, {once: true});
     window.addEventListener('rainroute:observe', () => {
         if (!result && !loading) load();
     });
