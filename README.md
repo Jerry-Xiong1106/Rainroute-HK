@@ -2,7 +2,7 @@
 
 RainRoute HK 是一个香港交通与降雨可视化项目。它把香港运输署的道路探测器车速与香港天文台的分区雨量按香港时间对齐，用于查看五条道路走廊的路况、观测覆盖和历史降雨过程。项目使用 Node-RED 采集与处理数据，使用 MongoDB 保存观测，并支持浏览器交互和离线回放。
 
-![RainRoute HK 欢迎页。青绿色雨纹沿浅色香港路网扩散。](docs/media/rainroute-welcome.jpg)
+![RainRoute HK 欢迎页。青绿色雨纹沿浅色香港路网扩散。](docs/media/image.png)
 
 ## 主要功能
 
