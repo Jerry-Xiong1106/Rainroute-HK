@@ -97,6 +97,14 @@ node scripts/build_demo.js runtime/rainroute-history-preview.html runtime/cases/
 - **单路分析**显示该路七天均速和有效时段的雨况构成。每周有雨与无雨按日型和钟点配对，组内使用有效车辆数加权，各匹配钟点等权。页面同时显示匹配时段、有雨日期和雨量窗口数。
 - **事件回放**包含 10 月 2 日 C2 荃湾 3 → 54 → 2 mm 和 11 月 18 日 C5 南区晚高峰。两个案例分别保留来源。替换案例时更新 `config/history-cases.json` 的观测文件、走廊和核对时间，再重建汇总。十月案例来自[十月数据包](data/2026-10/README.md)，十一月案例来自[正式快照](data/README.md)。
 
+#### 界面与图表依据
+
+课程讲义《Introduction》第 30–31 页把查询与结果置于同一上下文，《Multimedia Documents》第 22、24、27 页介绍时间轨道与同步。面板将日期、走廊与时段筛选放在图旁。回放的车速和雨量共享香港时间轴与时间光标，并单列可追溯的原始点。
+
+- 日／周总览用统一横轴的车速点图、监测位置图和可点击的逐日覆盖矩阵。同一选区的精确值可切换为表格。[Financial Times Visual Vocabulary](https://github.com/Financial-Times/chart-doctor/blob/main/visual-vocabulary/README.md)
+- 单路页用七天柱图显示变化，用同周配对点图比较有雨与无雨车速。雨况占比使用同一条 100% 堆叠条，图例列出每类数量及比例。[Observable Plot 的点标记](https://observablehq.github.io/plot/marks/dot)
+- 回放车速缺测处断线。每段雨量显示该段末次匹配的分区最大值，零雨量与未匹配各有标记。区位底图采用 Natural Earth 1:10m 陆地多边形，探测器位置来自项目配置，底图嵌入本地预览。[Datawrapper 缺测说明](https://www.datawrapper.de/docs/missing-data-in-line-charts) · [Natural Earth 陆地数据](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/)
+
 ## 协作与提交
 
 - A 管理 config、采集/查询 Flow、functions/ingestion、functions/operations、Docker 与数据契约。B 管理 functions/analysis 和分析、Dashboard 自有 Flow。公共字段在修改前一起评审。

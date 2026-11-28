@@ -25,13 +25,21 @@
     const directions = {northbound: '北行', southbound: '南行', eastbound: '东行', westbound: '西行'};
     const hasPeriod = slot => periodFilter.value === 'all' || slot.period === periodFilter.value;
     const asTimestamp = value => new Date(value).valueOf();
+    const inRange = (slot, start, end, duration) => {
+        const time = asTimestamp(slot.start);
+        return time < end && time + duration > start;
+    };
     const canvas = byId('plot');
     const plotMessage = byId('plot-message');
+    const traceControl = byId('trace-control');
+    const traceSlider = byId('trace-slider');
     let result = null;
     let chosen = new Set();
     let initialized = false;
-    let map;
-    let markerLayer;
+    let traceKey;
+    let traceIndex = 0;
+    let tracePointer;
+    let drawTrace;
     let loading = false;
     let featured = null;
     let reloadRequested = false;
@@ -88,18 +96,14 @@
         const list = byId('corridor-list');
         list.replaceChildren();
         const mapEl = byId('map');
-        if (!map && window.L) {
-            mapEl.replaceChildren();
-            map = L.map(mapEl, {scrollWheelZoom: false}).setView([22.32, 114.16], 11);
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            }).addTo(map);
-            markerLayer = L.featureGroup().addTo(map);
-        } else if (!map) {
-            mapEl.replaceChildren(create('span', '底图不可用，可从下方列表选择监测点'));
+        if (!result) {
+            mapEl.replaceChildren(create('span', '等待观测数据'));
+            return;
         }
-        if (markerLayer) markerLayer.clearLayers();
-        if (!result) return;
+        mapEl.replaceChildren(window.rainrouteVisuals.atlas(result.corridors.map(({profile, latest}) => ({
+            profile, active: profile.corridorId === corridorFilter.value, missing: latest?.speedKmh == null,
+            detail: speed(latest?.speedKmh)
+        })), selectCorridor));
         for (const {profile: p, latest} of result.corridors) {
             const btn = create('button');
             btn.type = 'button';
@@ -114,18 +118,6 @@
             const item = create('li');
             item.append(btn);
             list.append(item);
-            if (markerLayer && Number.isFinite(p.lat) && Number.isFinite(p.lng)) {
-                L.circleMarker([p.lat, p.lng], {
-                    color: '#fff', weight: 2, radius: selected ? 9 : 6,
-                    fillColor: selected ? '#195c9b' : '#24867f', fillOpacity: 1
-                }).bindTooltip(create('strong', p.corridorId), {
-                    permanent: true, direction: 'top', className: 'site-label'
-                }).on('click', () => selectCorridor(p.corridorId)).addTo(markerLayer);
-            }
-        }
-        if (markerLayer?.getBounds().isValid() && !map.hasFittedCorridors) {
-            map.fitBounds(markerLayer.getBounds(), {padding: [22, 24], maxZoom: 12});
-            map.hasFittedCorridors = true;
         }
     }
 
@@ -146,113 +138,193 @@
                     time(audit.rain.windowStart) + ' 至 ' + time(audit.rain.windowEnd)
                 : audit.district + ' · 未匹配到有效雨量窗口']
         ];
-        for (const [label, value] of fields) {
+        for (const [index, [label, value]] of fields.entries()) {
             const field = create('div');
-            field.append(create('dt', label), create('dd', value));
+            field.append(create('dt', label), create('dd', value, index >= 2 ? 'emphasis' : ''));
             dl.append(field);
         }
     }
 
     function renderTrend() {
         const selected = result?.corridors.find(item => item.profile.corridorId === corridorFilter.value);
-        const slots = selected?.slots.filter(slot => slot.speedKmh != null && hasPeriod(slot)) || [];
         const audit = periodFilter.value === 'all' ? selected?.audit : selected?.auditByPeriod?.[periodFilter.value];
-        const auditTime = audit ? asTimestamp(audit.observedAt) : NaN;
         renderAudit(audit);
-        const valid = slots.reduce((count, slot) => count + slot.validCount, 0);
-        const available = selected?.slots.filter(hasPeriod).reduce((count, slot) => count + slot.observedCount, 0) || 0;
-        byId('trend-title').textContent = selected ? '车速与雨量趋势 · ' + selected.profile.corridorId : '车速与雨量趋势';
-        const parent = canvas.parentElement;
-        const width = canvas.clientWidth;
-        const height = canvas.clientHeight;
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        if (width < 100 || !height) return;
-        canvas.width = width * ratio;
-        canvas.height = height * ratio;
-        const ctx = canvas.getContext('2d');
-        ctx.scale(ratio, ratio);
-        const expected = result && window.rainrouteAnalytics.expectedWindows(result.from, result.to, periodFilter.value);
-        plotMessage.textContent = slots.length ? '有效 ' + valid + ' · 已入库 ' + available + ' · 预计 ' + expected + ' 个窗口'
-            : (result ? '此筛选条件下暂无有效车速，请切换走廊或时段。' : '暂无可展示的观测数据。');
-        parent.dataset.validPoints = String(slots.length);
-        if (!slots.length && !audit) {
+        byId('trend-title').textContent = selected ? selected.profile.name : '车速与分区雨量';
+        const from = asTimestamp(result?.from);
+        const to = asTimestamp(result?.to);
+        const interval = (result?.slotMinutes ?? 15) * 60000;
+        const scoped = selected?.slots.filter(slot => hasPeriod(slot) && inRange(slot, from, to, interval)) || [];
+        const slots = scoped.filter(slot => slot.speedKmh != null);
+        const observed = scoped.reduce((n, slot) => n + slot.observedCount, 0);
+        const valid = slots.reduce((n, slot) => n + slot.validCount, 0);
+        const lowerBound = from % interval === 0 ? new Date(from + 1) : result?.from;
+        const expected = result && window.rainrouteAnalytics.expectedWindows(lowerBound, result.to, periodFilter.value);
+        plotMessage.textContent = slots.length ? valid + ' 个有效 · ' + observed + ' 个入库 · ' + expected + ' 个预计窗口'
+            : (result ? '此走廊和时段暂无有效车速' : '暂无可展示的观测数据');
+        canvas.parentElement.dataset.validPoints = String(slots.length);
+        traceControl.hidden = !slots.length;
+        tracePointer = null;
+        drawTrace = null;
+        if (!slots.length) {
             canvas.setAttribute('aria-label', '当前筛选没有有效车速');
+            canvas.hidden = true;
             return;
         }
-        const start = asTimestamp(result.from);
-        const finish = asTimestamp(result.to);
-        const left = 44, right = width - 12, top = 47, speedBottom = Math.round(height * .64);
-        const rainTop = speedBottom + 36, bottom = height - 30;
-        const speedMax = Math.max(20, Math.ceil(Math.max(0, ...slots.map(s => s.speedKmh),
-            audit ? audit.speedKmh : 0) / 20) * 20);
-        const rainMax = Math.max(1, Math.ceil(Math.max(0, ...slots.map(s => s.rain?.mm ?? 0))));
-        const x = t => left + (Math.max(start, Math.min(finish, t)) - start) / (finish - start) * (right - left);
-        const sy = n => speedBottom - n / speedMax * (speedBottom - top);
-        const ry = n => bottom - n / rainMax * (bottom - rainTop);
-        ctx.font = '12px sans-serif';
-        ctx.fillStyle = '#526879';
-        ctx.fillText('km/h', 3, top - 10);
-        ctx.fillText('mm', 3, rainTop - 10);
-        const rule = (y, label) => {
-            ctx.strokeStyle = '#d7e3e9';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(left, y);
-            ctx.lineTo(right, y);
-            ctx.stroke();
-            ctx.fillStyle = '#526879';
-            ctx.fillText(String(label), 3, y + 4);
-        };
-        for (const n of [0, speedMax / 2, speedMax]) rule(sy(n), n);
-        for (const n of [0, rainMax]) rule(ry(n), n);
-        const interval = result.slotMinutes * 60000;
-        const visibleCenter = bucketStart =>
-            (Math.max(start, bucketStart) + Math.min(finish, bucketStart + interval)) / 2;
-        ctx.fillStyle = '#24867f';
-        for (const slot of slots) {
-            if (!slot.rain) continue;
-            const center = visibleCenter(asTimestamp(slot.start));
-            const y = ry(slot.rain.mm);
-            ctx.fillRect(x(center) - 3, Math.min(y, bottom - 2), 6, Math.max(2, bottom - y));
+        canvas.hidden = false;
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (width < 100 || !height) return;
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(ratio, ratio);
+        const left = 45, right = width - 17, top = 30, speedBottom = Math.round(height * .58);
+        const rainTop = speedBottom + 33, bottom = height - 28;
+        const speedMax = Math.max(20, Math.ceil(Math.max(...slots.map(s => s.speedKmh), audit?.speedKmh ?? 0) / 20) * 20);
+        const rainPeak = Math.max(0, ...slots.map(slot => slot.rain?.mm ?? 0));
+        const step = rainPeak >= 9 ? 10 : 1;
+        const rainMax = Math.max(1, Math.ceil(rainPeak / step) * step);
+        const x = timestamp => left + (Math.max(from, Math.min(to, timestamp)) - from) / (to - from) * (right - left);
+        const sy = value => speedBottom - value / speedMax * (speedBottom - top);
+        const ry = value => bottom - value / rainMax * (bottom - rainTop);
+        const center = start => (Math.max(from, start) + Math.min(to, start + interval)) / 2;
+        const byTime = new Map(slots.map(slot => [asTimestamp(slot.start), slot]));
+        const timeline = [];
+        for (let time = Math.floor(from / interval) * interval; time < to; time += interval) {
+            if (hasPeriod({period: window.rainrouteAnalytics.period(time)})) timeline.push(time);
         }
-        ctx.strokeStyle = '#195c9b';
-        ctx.fillStyle = '#195c9b';
-        ctx.lineWidth = 2;
-        let previous = null;
-        for (const slot of slots) {
-            const time = asTimestamp(slot.start);
-            const point = [x(visibleCenter(time)), sy(slot.speedKmh)];
-            if (previous && time - previous.time === interval) {
-                ctx.beginPath();
-                ctx.moveTo(...previous.point);
-                ctx.lineTo(...point);
+        const key = [result.from, result.to, selected.profile.corridorId, periodFilter.value].join('|');
+        if (key !== traceKey) {
+            const auditSlot = audit ? Math.floor((asTimestamp(audit.observedAt) - 1) / interval) * interval : NaN;
+            const first = audit ? auditSlot : asTimestamp(slots[0].start);
+            traceIndex = Math.max(0, timeline.indexOf(first));
+            traceKey = key;
+        }
+        traceSlider.max = String(timeline.length - 1);
+        const labels = {wet: '有雨', dry: '无雨', mixed: '雨况混合', unmatched: '未完全匹配'};
+        const font = '11px "Atkinson Hyperlegible Next", "Microsoft YaHei UI", sans-serif';
+        const numberFont = '11px Consolas, monospace';
+        const line = (ax, ay, bx, by, color, weight = 1) => {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = weight;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+        };
+        const dot = (cx, cy, r, color, stroke) => {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 2;
                 ctx.stroke();
             }
-            ctx.beginPath();
-            ctx.arc(...point, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-            previous = {time, point};
-        }
-        if (audit) {
-            ctx.strokeStyle = '#9c4f16';
-            ctx.lineWidth = 2.6;
-            ctx.beginPath();
-            ctx.arc(x(auditTime), sy(audit.speedKmh), 6, 0, Math.PI * 2);
-            ctx.stroke();
-        }
-        ctx.fillStyle = '#526879';
-        const ticks = width < 400 ? 3 : 5;
-        for (let i = 0; i <= ticks; i++) {
-            const ts = start + i / ticks * (finish - start);
-            const label = (finish - start < 10 * 60000 ? shortClock : clock).format(new Date(ts));
-            const labelWidth = ctx.measureText(label).width;
-            ctx.fillText(label, Math.min(width - labelWidth, Math.max(0, x(ts) - labelWidth / 2)), height - 10);
-        }
-        canvas.setAttribute('aria-label', selected.profile.name + '车速与雨量，' + valid + ' 个有效车速窗口');
+        };
+
+        drawTrace = () => {
+            const current = timeline[traceIndex];
+            const slot = byTime.get(current);
+            const label = clock.format(new Date(current)) + ' 起';
+            traceSlider.value = String(traceIndex);
+            traceSlider.setAttribute('aria-valuetext', label);
+            const readings = [
+                ['15 分钟时段', label + (slot ? ' · ' + slot.validCount + ' 个有效观测' : ' · 车速缺测')],
+                ['加权车速', slot ? speed(slot.speedKmh) : '—'],
+                ['分区雨量', slot?.rain ? number(slot.rain.mm) + ' mm · ' + labels[slot.rainClass] +
+                    ' · 截至 ' + clock.format(new Date(slot.rain.windowEnd)) : '未匹配到雨量']
+            ];
+            byId('trace-readings').replaceChildren(...readings.map(([title, value]) => {
+                const field = create('div', title);
+                field.append(create('strong', value));
+                return field;
+            }));
+
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = '#f0f5fa';
+            ctx.fillRect(left, rainTop, right - left, bottom - rainTop);
+            ctx.fillStyle = '#e7f2ea';
+            const selectedStart = x(current);
+            const selectedWidth = Math.max(2, x(current + interval) - selectedStart);
+            ctx.fillRect(selectedStart, top, selectedWidth, speedBottom - top);
+            ctx.fillStyle = '#deebf3';
+            ctx.fillRect(selectedStart, rainTop, selectedWidth, bottom - rainTop);
+            ctx.fillStyle = '#53665e';
+            ctx.font = font;
+            ctx.fillText('车速 · km/h', left, top - 12);
+            ctx.fillText('过去一小时分区最大雨量 · mm', left, rainTop - 11);
+            const rule = (y, value) => {
+                line(left, y, right, y, '#d9e4db');
+                ctx.fillStyle = '#53665e';
+                ctx.font = numberFont;
+                ctx.fillText(String(value), 5, y + 4);
+            };
+            for (const n of [0, speedMax / 2, speedMax]) rule(sy(n), n);
+            for (const n of [0, rainMax]) rule(ry(n), n);
+            line(x(center(current)), top, x(center(current)), bottom, '#86a697');
+
+            for (const time of timeline) {
+                const match = byTime.get(time)?.rain;
+                const bx = x(time);
+                const barWidth = Math.max(1, x(time + interval) - bx - 2);
+                if (!match) {
+                    ctx.fillStyle = '#77868d';
+                    if (timeline.length <= 32) ctx.fillText('×', x(center(time)) - 3, bottom - 3);
+                    else ctx.fillRect(bx + 1, bottom - 1, barWidth, 1);
+                } else {
+                    const y = match.mm ? ry(match.mm) : bottom - 2;
+                    ctx.fillStyle = match.mm ? '#5589b4' : '#9ab5ca';
+                    ctx.fillRect(bx + 1, y, barWidth, bottom - y);
+                }
+            }
+            let previous = null;
+            for (const item of slots) {
+                const stamp = asTimestamp(item.start);
+                const px = x(center(stamp));
+                const py = sy(item.speedKmh);
+                if (previous && stamp - previous.stamp === interval) {
+                    line(previous.px, previous.py, px, py, '#0b7163', 2.2);
+                }
+                dot(px, py, stamp === current ? 4.5 : 3, '#0b7163', stamp === current ? '#fdfef9' : null);
+                previous = {stamp, px, py};
+            }
+            if (audit) dot(x(asTimestamp(audit.observedAt)), sy(audit.speedKmh), 5.5, '#fdfef9', '#a15424');
+            ctx.fillStyle = '#53665e';
+            ctx.font = numberFont;
+            const ticks = width < 410 ? 3 : 6;
+            const offsets = [30000, 60000, 120000, 300000, 600000, 900000, 1800000, 3600000, 7200000, 10800000, 14400000, 21600000];
+            const spacing = offsets.find(value => value >= (to - from) / ticks) ?? (to - from) / ticks;
+            const stamps = [from];
+            for (let t = from + spacing; t < to - spacing * .5; t += spacing) stamps.push(t);
+            stamps.push(to);
+            for (const stamp of stamps) {
+                const tick = (to - from < 600000 ? shortClock : clock).format(new Date(stamp));
+                const bound = ctx.measureText(tick).width;
+                ctx.fillText(tick, Math.min(width - bound, Math.max(0, x(stamp) - bound / 2)), height - 8);
+            }
+        };
+        tracePointer = offset => {
+            if (offset < left || offset > right) return;
+            const nearest = timeline.reduce((best, time, index) => Math.abs(x(center(time)) - offset) <
+                Math.abs(x(center(timeline[best])) - offset) ? index : best, 0);
+            if (nearest !== traceIndex) {
+                traceIndex = nearest;
+                drawTrace();
+            }
+        };
+        drawTrace();
+        canvas.setAttribute('aria-label', selected.profile.name + '车速与雨量轨道。缺测车速断线。');
     }
 
     function renderComparison() {
-        const items = result?.corridors.filter(item => chosen.has(item.profile.corridorId)) || [];
+        const from = asTimestamp(result?.from), to = asTimestamp(result?.to);
+        const interval = (result?.slotMinutes ?? 15) * 60000;
+        const items = result?.corridors.filter(item => chosen.has(item.profile.corridorId)).map(item => ({
+            ...item, slots: item.slots.filter(slot => inRange(slot, from, to, interval))
+        })) || [];
         const table = byId('comparison-rows');
         table.replaceChildren();
         for (const input of byId('compare-options').querySelectorAll('input')) {
@@ -350,7 +422,7 @@
                     ? '本机暂无回放观测，请先恢复正式快照 · ' : '该区间暂无交通观测 · ';
             }
             setStatus(emptyMessage +
-                time(result.from) + ' 至 ' + time(result.to) + ' · 已入库观测覆盖 ' + covered +
+                time(result.from) + ' 至 ' + time(result.to) + ' · ' + (activeCase || sample ? '档案覆盖 ' : '已入库观测覆盖 ') + covered +
                 ' / ' + result.corridors.length + ' 条', result.status);
         } catch (error) {
             result = null;
@@ -396,7 +468,13 @@
     });
     corridorFilter.addEventListener('change', render);
     periodFilter.addEventListener('change', render);
-    new ResizeObserver(renderTrend).observe(canvas);
+    canvas.addEventListener('pointermove', event => tracePointer?.(event.offsetX));
+    canvas.addEventListener('click', event => tracePointer?.(event.offsetX));
+    traceSlider.addEventListener('input', () => {
+        traceIndex = Number(traceSlider.value);
+        drawTrace?.();
+    });
+    new ResizeObserver(renderTrend).observe(byId('plot-wrap'));
     window.addEventListener('load', renderCorridors, {once: true});
     window.addEventListener('rainroute:observe', () => {
         if (!result && !loading) load();

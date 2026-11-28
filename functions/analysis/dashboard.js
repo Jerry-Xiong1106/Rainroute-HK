@@ -17,10 +17,12 @@ function savedHistory() {
 }
 
 function dashboardPage(sample = null, history = sample ? null : savedHistory()) {
+    const coast = readFileSync(join(__dirname, 'hk-coast.png')).toString('base64');
     return read('dashboard.html')
         .replace('/* RAINROUTE_STYLES */', () => read('dashboard.css'))
         .replace('/* RAINROUTE_ANALYTICS */', () => read('analyze.js'))
-        .replace('/* RAINROUTE_SAMPLE */', () => `window.rainrouteSample = ${inline(sample)}; window.rainrouteHistory = ${inline(history)};`)
+        .replace('/* RAINROUTE_SAMPLE */', () => `window.rainrouteSample = ${inline(sample)}; window.rainrouteHistory = ${inline(history)}; window.rainrouteCoast = 'data:image/png;base64,${coast}';`)
+        .replace('/* RAINROUTE_VISUALS */', () => read('visuals.js'))
         .replace('/* RAINROUTE_UI */', () => read('dashboard-client.js'))
         .replace('/* RAINROUTE_HISTORY_UI */', () => read('history-client.js'));
 }

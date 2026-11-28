@@ -5,42 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="香港五条道路走廊的降雨与车速观测">
 <title>RainRoute HK | 香港道路观测</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>/* RAINROUTE_STYLES */</style>
 </head>
 <body>
 <header class="mast">
     <div class="wrap mast-inner">
-        <div>
-            <p class="course">HKU COMP7503A</p>
-            <h1>RainRoute <span>HK</span></h1>
-            <p class="deck">香港道路车速与降雨观测</p>
-        </div>
-        <div class="badges"><span id="mode" class="badge"></span><span class="zone">香港时间 · UTC+8</span></div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>RainRoute <span>HK</span></h1></div>
+        <nav class="history-tabs" id="history-nav" aria-label="Dashboard 模块" hidden>
+            <button type="button" data-page="overview" aria-pressed="false">路况总览</button>
+            <button type="button" data-page="single" aria-pressed="false">单路分析</button>
+            <button type="button" data-page="replay" aria-pressed="false">事件回放</button>
+        </nav>
+        <span class="zone">香港时间 · UTC+8</span>
     </div>
 </header>
 <main class="wrap">
-    <nav class="history-tabs" id="history-nav" aria-label="Dashboard 模块" hidden>
-        <button type="button" data-page="overview" aria-pressed="false">路况总览</button>
-        <button type="button" data-page="single" aria-pressed="false">单路分析</button>
-        <button type="button" data-page="replay" aria-pressed="false">事件回放</button>
-    </nav>
     <section id="history-view" hidden aria-labelledby="history-title">
-        <div class="panel history-panel">
-            <div class="panel-header"><h2 id="history-title"></h2><p id="history-source"></p></div>
-            <div id="history-controls" class="controls"></div>
-            <p id="history-status" class="compare-status" aria-live="polite"></p>
+            <div class="page-heading">
+                <div><p id="history-source" class="eyebrow"></p><h2 id="history-title"></h2></div>
+                <p id="history-status" class="selection-summary" aria-live="polite"></p>
+            </div>
+            <div id="history-controls" class="controls filter-deck" aria-label="历史筛选"></div>
             <div id="history-chart"></div>
             <div id="history-details"></div>
-        </div>
     </section>
     <div id="observation-view">
-    <section id="history-cases" class="panel history-panel" aria-labelledby="history-cases-title" hidden>
-        <div class="panel-header"><h2 id="history-cases-title">事件回放</h2><p id="history-case-source"></p></div>
-        <div class="controls" id="history-case-options"></div>
+    <div class="page-heading replay-heading">
+        <div><p id="history-case-source" class="eyebrow"></p><h2 id="replay-title">车速与降雨</h2></div>
+        <span id="mode" class="badge"></span>
+    </div>
+    <section id="history-cases" aria-label="历史案例" hidden>
+        <div id="history-case-options" class="case-options"></div>
     </section>
-    <section class="controls" aria-label="查询条件">
+    <section class="controls filter-deck" aria-label="查询条件">
         <label>趋势走廊 <select id="corridor" disabled></select></label>
         <label id="range-label">查询区间 <select id="range"><option value="2">最近 2 小时</option><option value="6">最近 6 小时</option><option value="24">最近 24 小时</option><option value="replay">2026-11-18 晚高峰回放</option></select></label>
         <label>观测时段 <select id="period"><option value="all">全部时段</option><option value="am">工作日早高峰</option><option value="pm">工作日晚高峰</option><option value="off">工作日非高峰</option><option value="weekend">周末</option></select></label>
@@ -49,25 +46,29 @@
     <p class="status" id="status" role="status">正在读取观测数据…</p>
     <div class="primary">
         <section class="panel map-panel" aria-labelledby="map-title">
-            <div class="panel-header"><h2 id="map-title">五条监测走廊</h2><p>选择监测点或道路，查看其趋势</p></div>
+            <div class="panel-header"><h3 id="map-title">监测走廊</h3></div>
             <div id="map" aria-label="香港道路监测点地图"><span>地图加载中</span></div>
             <ul id="corridor-list" class="corridor-list"></ul>
         </section>
         <section class="panel trend-panel" aria-labelledby="trend-title">
             <div class="panel-header">
-                <h2 id="trend-title">车速与雨量趋势</h2>
-                <p>30 秒车速按有效车辆数汇总至 15 分钟</p>
+                <h3 id="trend-title">车速与分区雨量</h3>
+                <p>15 分钟加权车速与最近匹配的分区最大雨量</p>
             </div>
-            <div class="legend" aria-label="图例"><span class="speed-key">聚合车速</span><span class="point-key">原始车速点</span><span class="rain-key">匹配的分区最大雨量</span></div>
-            <div id="plot-wrap"><canvas id="plot" role="img" aria-label="香港时间车速和雨量时间趋势"></canvas><p id="plot-message"></p></div>
+            <div class="legend" aria-label="图例"><span class="speed-key">聚合车速</span><span class="point-key">原始车速点</span><span class="rain-key">各段末次匹配雨量</span><span>灰色标记 · 未匹配</span></div>
+            <div id="plot-wrap"><p id="plot-message"></p><canvas id="plot" role="img" aria-label="香港时间车速和雨量时间趋势"></canvas></div>
+            <div class="trace-control" id="trace-control" hidden>
+                <label for="trace-slider">时间光标</label><input id="trace-slider" type="range" min="0" max="0" value="0">
+                <div id="trace-readings" class="trace-readings"></div>
+            </div>
             <div class="audit">
-                <h3>原始车速点核对</h3>
+                <h4>原始车速点核对</h4>
                 <dl id="audit-fields"></dl>
             </div>
         </section>
     </div>
     <section class="panel comparison" aria-labelledby="compare-title">
-        <div class="panel-header"><h2 id="compare-title">同一时段的走廊对比</h2><p>选择最多三条。只比较各条走廊都具有有效车速的 15 分钟时段。</p></div>
+        <div class="panel-header"><h3 id="compare-title">同一时段的走廊对比</h3><p>选择最多三条。只比较所选走廊都有有效车速的 15 分钟时段。</p></div>
         <fieldset id="compare-options"><legend>比较走廊</legend></fieldset>
         <p id="compare-status" class="compare-status" role="status"></p>
         <div class="table-scroll">
@@ -77,9 +78,10 @@
     </section>
     </div>
 </main>
-<footer class="wrap"><span>资料来源　香港天文台 · 香港运输署</span><a href="https://data.gov.hk/">香港资料一线通</a><a id="raw-link" href="/rainroute/api/observations">原始观测接口</a><a id="status-link" href="/rainroute/status">采集状态</a></footer>
+<footer class="wrap"><span>香港天文台 · 香港运输署</span><a href="https://data.gov.hk/">香港资料一线通</a><a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/">海岸线 · Natural Earth</a><a id="raw-link" href="/rainroute/api/observations">原始观测接口</a><a id="status-link" href="/rainroute/status">采集状态</a><span class="footer-course">HKU COMP7503A</span></footer>
 <script>/* RAINROUTE_ANALYTICS */</script>
 <script>/* RAINROUTE_SAMPLE */</script>
+<script>/* RAINROUTE_VISUALS */</script>
 <script>/* RAINROUTE_UI */</script>
 <script>/* RAINROUTE_HISTORY_UI */</script>
 </body>
