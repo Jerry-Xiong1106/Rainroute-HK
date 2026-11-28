@@ -289,26 +289,43 @@
         if (loading) return;
         loading = true;
         refresh.disabled = true;
+        rangeFilter.disabled = true;
+        byId('raw-link').hidden = true;
         setStatus('正在读取观测数据…', 'loading');
         try {
             if (sample) {
                 result = window.rainrouteAnalytics.analyze(sample);
             } else {
                 const to = new Date();
-                const from = new Date(+to - Number(rangeFilter.value) * 3600000);
-                const query = new URLSearchParams(fixedRange
-                    ? {from: pageQuery.get('from') ?? '', to: pageQuery.get('to') ?? '', mode: 'live'}
-                    : {from: from.toISOString(), to: to.toISOString(), mode: 'live'});
+                const query = new URLSearchParams({mode: 'live'});
+                if (fixedRange) {
+                    query.set('from', pageQuery.get('from') ?? '');
+                    query.set('to', pageQuery.get('to') ?? '');
+                } else if (rangeFilter.value === 'replay') {
+                    query.set('from', '2026-11-18T17:30:00+08:00');
+                    query.set('to', '2026-11-18T19:30:00+08:00');
+                } else {
+                    query.set('from', new Date(+to - Number(rangeFilter.value) * 3600000).toISOString());
+                    query.set('to', to.toISOString());
+                }
+                byId('mode').textContent = fixedRange || rangeFilter.value === 'replay'
+                    ? '已入库观测 · 固定时段' : '实时观测';
                 const response = await fetch('/rainroute/api/analysis?' + query, {
                     cache: 'no-store', signal: AbortSignal.timeout(15000)
                 });
                 if (!response.ok) throw new Error(response.status === 503 ? '数据库暂不可用' : '查询失败（HTTP ' + response.status + '）');
                 result = await response.json();
                 byId('raw-link').href = '/rainroute/api/observations?' + query;
+                byId('raw-link').hidden = false;
             }
             setupFilters();
             const covered = result.corridors.filter(item => item.latest).length;
-            setStatus((result.status === 'empty' ? '该区间暂无交通观测 · ' : '') +
+            let emptyMessage = '';
+            if (result.status === 'empty') {
+                emptyMessage = !sample && !fixedRange && rangeFilter.value === 'replay'
+                    ? '本机暂无回放观测，请先恢复正式快照 · ' : '该区间暂无交通观测 · ';
+            }
+            setStatus(emptyMessage +
                 time(result.from) + ' 至 ' + time(result.to) + ' · 已入库观测覆盖 ' + covered +
                 ' / ' + result.corridors.length + ' 条', result.status);
         } catch (error) {
@@ -318,6 +335,7 @@
         } finally {
             loading = false;
             refresh.disabled = false;
+            rangeFilter.disabled = false;
             render();
         }
     }
