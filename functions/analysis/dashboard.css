@@ -113,6 +113,8 @@ h4 { font-size: 14px; }
 .week-fill strong { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font: 11px var(--mono); }
 .weekend .week-fill { background: #597c9b; }
 .weekend .week-well { background-color: #f0f4f6; }
+.holiday .week-fill { background: #a87544; }
+.holiday .week-well { background-color: #f5f1e8; }
 .week-empty { position: absolute; top: 40%; color: var(--muted); }
 .week-column button { font-size: 11px; padding: 3px 5px; margin-top: 5px; }
 .week-column .history-action { margin: 5px 0 0; }

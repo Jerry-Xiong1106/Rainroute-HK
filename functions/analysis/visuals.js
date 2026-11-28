@@ -99,7 +99,7 @@
         for (let i = 4; i >= 0; i--) axis.append(el('span', max * i / 4));
         figure.append(axis);
         for (const row of rows) {
-            const column = el('div', null, 'week-column' + (row.weekend ? ' weekend' : ''));
+            const column = el('div', null, 'week-column' + (row.holiday ? ' holiday' : row.weekend ? ' weekend' : ''));
             const well = el('div', null, 'week-well');
             if (row.value == null) {
                 well.append(el('span', '—', 'week-empty'));
@@ -110,7 +110,7 @@
                 well.append(fill);
             }
             well.title = row.day + ' · ' + (row.value == null ? '无有效车速' : row.value.toFixed(1) + ' km/h') + ' · ' + row.note;
-            column.append(well, el('b', row.dayLabel), el('small', row.shortDate));
+            column.append(well, el('b', row.dayLabel), el('small', row.shortDate + (row.holiday ? ' 假' : '')));
             if (row.action) column.append(row.action);
             figure.append(column);
         }

@@ -34,7 +34,8 @@ function rainComparison(slots) {
     for (const slot of slots) {
         if (slot.rainClass !== 'wet' && slot.rainClass !== 'dry') continue;
         const clock = new Date(Date.parse(slot.start) + HKT).toISOString().slice(11, 16);
-        const key = (slot.period === 'weekend' ? 'weekend' : 'weekday') + '|' + clock;
+        const dayType = ['weekend', 'holiday'].includes(slot.period) ? slot.period : 'weekday';
+        const key = dayType + '|' + clock;
         if (!groups.has(key)) groups.set(key, {wet: [], dry: []});
         groups.get(key)[slot.rainClass].push(slot);
     }
@@ -53,18 +54,19 @@ function rainComparison(slots) {
     };
 }
 
-function measure(corridors, days) {
+function measure(corridors, days, holidays) {
     const daySet = new Set(days);
     const selected = corridors.map(({profile, slots}) => ({
         profile,
         slots: slots.filter(slot => slot.speedKmh != null && daySet.has(localDate(Date.parse(slot.start))))
+            .map(slot => holidays.has(localDate(Date.parse(slot.start))) ? {...slot, period: 'holiday'} : slot)
     }));
     return Object.fromEntries(periods.map(key => {
         let expected = 0;
         for (const day of days) {
             const start = midnight(day);
             for (let t = start; t < start + DAY; t += SLOT) {
-                if (key === 'all' || period(t) === key) expected++;
+                if (key === 'all' || (!holidays.has(day) && period(t) === key)) expected++;
             }
         }
         const common = compare(selected, key);
@@ -119,6 +121,7 @@ function buildHistory(observations, label, cases = []) {
         return end >= from - 3_600_000 && end < to;
     })});
     const days = dates(from, to);
+    const holidays = new Set((observations.publicHolidays ?? []).filter(day => days.includes(day)));
     const weeks = new Map();
     for (const day of days) {
         const key = monday(day);
@@ -127,11 +130,13 @@ function buildHistory(observations, label, cases = []) {
     }
     return {
         schemaVersion: 1, label, from: observations.from, to: observations.to, profiles,
-        days: days.map(day => ({day, periods: measure(analysis.corridors, [day])})),
+        archiveOnly: observations.historyArchiveOnly === true,
+        publicHolidays: Array.from(holidays),
+        days: days.map(day => ({day, periods: measure(analysis.corridors, [day], holidays)})),
         weeks: [...weeks].map(([start, coveredDays]) => ({
             start, days: dates(midnight(start), midnight(start) + 7 * DAY),
             complete: coveredDays.length === 7,
-            periods: measure(analysis.corridors, coveredDays)
+            periods: measure(analysis.corridors, coveredDays, holidays)
         })),
         cases: cases.map(buildReplay)
     };

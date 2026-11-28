@@ -3,23 +3,32 @@ import argparse
 import csv
 import gzip
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from october_summary import DATA, PROFILES, hk
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--from", dest="start", required=True, help="Timestamp with explicit UTC offset")
-parser.add_argument("--hours", type=int, default=2)
+scope = parser.add_mutually_exclusive_group(required=True)
+scope.add_argument("--from", dest="start", help="Timestamp with explicit UTC offset")
+scope.add_argument("--month", action="store_true", help="Export all October observations for offline summaries")
+parser.add_argument("--hours", type=int, help="Slice duration for --from (default 2)")
 parser.add_argument("--output", required=True, type=Path)
 args = parser.parse_args()
-from datetime import datetime
-if datetime.fromisoformat(args.start.replace("Z","+00:00")).tzinfo is None:
-    parser.error("Include a time zone")
-start = hk(args.start)
-end = start + timedelta(hours=args.hours)
-if not (1 <= args.hours <= 24 and hk("2026-10-01T00:00:00+08:00") <= start < end <= hk("2026-11-01T00:00:00+08:00")):
-    parser.error("Select 1–24 hours within October 2026")
+month_start = hk("2026-10-01T00:00:00+08:00")
+month_end = hk("2026-11-01T00:00:00+08:00")
+if args.month:
+    if args.hours is not None:
+        parser.error("--hours is only used with --from")
+    start, end = month_start, month_end
+else:
+    if datetime.fromisoformat(args.start.replace("Z","+00:00")).tzinfo is None:
+        parser.error("Include a time zone")
+    hours = args.hours if args.hours is not None else 2
+    start = hk(args.start)
+    end = start + timedelta(hours=hours)
+    if not (1 <= hours <= 24 and month_start <= start < end <= month_end):
+        parser.error("Select 1–24 hours within October 2026")
 
 traffic = []
 with gzip.open(DATA / "traffic-30s.csv.gz", "rt", encoding="utf-8") as stream:
@@ -43,5 +52,9 @@ with (DATA / "weather-hourly.csv").open(encoding="utf-8", newline="") as stream:
 result = dict(schemaVersion=1,status="ok" if traffic else "empty",mode="sample",profiles=PROFILES,
               weatherFrom=weather_from.isoformat(),to=end.isoformat(),traffic=traffic,weather=weather)
 result["from"] = start.isoformat()
+if args.month:
+    result["historyLabel"] = "香港天文台／运输署十月历史档案"
+    result["historyArchiveOnly"] = True
+    result["publicHolidays"] = ["2026-10-01", "2026-10-19"]
 args.output.parent.mkdir(exist_ok=True, parents=True)
 args.output.write_text(json.dumps(result,ensure_ascii=False,separators=(",",":"))+"\n", encoding="utf-8")

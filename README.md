@@ -87,14 +87,15 @@ A 的完整集成在 feat/data-access。评审期间可以从该分支运行。�
 
 ```powershell
 python scripts/october_replay.py --from 2026-10-02T16:45:00+08:00 --hours 3 --output runtime/cases/october-rise-fall.json
+python scripts/october_replay.py --month --output runtime/october-observations.json
 python scripts/snapshot_observations.py runtime/rainroute-hk-observations-20261124.zip --from 2026-11-01T00:00:00+08:00 --to 2026-11-23T00:00:00+08:00 --output runtime/b-baseline.json
 python scripts/snapshot_observations.py runtime/rainroute-hk-observations-20261124.zip --from 2026-11-18T17:30:00+08:00 --to 2026-11-18T19:30:00+08:00 --output runtime/cases/november-evening.json
-node scripts/build_history.js --observations runtime/b-baseline.json --label observations-20261124 --cases config/history-cases.json --out runtime/node-red/rainroute-history.json
+node scripts/build_history.js --observations runtime/b-baseline.json --label observations-20261124 --additional-observations runtime/october-observations.json --cases config/history-cases.json --out runtime/node-red/rainroute-history.json
 node scripts/build_demo.js runtime/rainroute-history-preview.html runtime/cases/november-evening.json runtime/node-red/rainroute-history.json
 ```
 
-- **路况总览**按香港时间日历日与周一至周日分组。车速使用五路均有有效车速的 15 分钟时段并按车辆数加权。分母使用所选日期和时段的理论桶数，首尾不足七天时标记部分周。各自覆盖和共同覆盖分别显示。
-- **单路分析**显示该路七天均速和有效时段的雨况构成。每周有雨与无雨按日型和钟点配对，组内使用有效车辆数加权，各匹配钟点等权。页面同时显示匹配时段、有雨日期和雨量窗口数。
+- **路况总览**可切换十月 1–31 日档案与十一月 1–22 日快照，按香港时间日历日与周一至周日分组。「五路共同」以五条走廊的有效时段交集计算车速。「各路有效」展示各路自身样本，覆盖时段可能不同。分母使用所选日期和时段的理论桶数，首尾不足七天时标记部分周。十月 1 日和 19 日为公众假期，计入全天汇总。
+- **单路分析**显示所选月份内该路的七天均速、跨周配对和有效时段的雨况构成。每周有雨与无雨按日型和钟点配对，组内使用有效车辆数加权，各匹配钟点等权。页面同时显示匹配时段、有雨日期和雨量窗口数。
 - **事件回放**包含 10 月 2 日 C2 荃湾 3 → 54 → 2 mm 和 11 月 18 日 C5 南区晚高峰。两个案例分别保留来源。替换案例时更新 `config/history-cases.json` 的观测文件、走廊和核对时间，再重建汇总。十月案例来自[十月数据包](data/2026-10/README.md)，十一月案例来自[正式快照](data/README.md)。
 
 #### 界面与图表依据
