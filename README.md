@@ -81,6 +81,34 @@ A 的完整集成在 feat/data-access。评审期间可以从该分支运行。�
 
 恢复快照后，在 Dashboard 的「查询区间」选择「2026-11-18 晚高峰回放」。点选 C5 可查看薄扶林道东行趋势。仅核对 17:45 的原始点时，可打开[固定时段核对页](http://127.0.0.1:1880/rainroute/dashboard?from=2026-11-18T17%3A44%3A30.001%2B08%3A00&to=2026-11-18T17%3A45%3A00.001%2B08%3A00)，选择 C5 后核对 48.43 km/h 和南区 1 mm。统计结果、覆盖图与复现命令见[正式历史观测分析](docs/report/historical-analysis.md)。
 
+### 日／周历史面板与事件回放
+
+从项目根目录运行以下命令。先将正式快照 ZIP 放到 `runtime/`。Node-RED 会从其数据目录读取生成的历史汇总。独立 HTML 可直接打开，包含同一份汇总和四个回放案例。接入 MongoDB 后，Dashboard 的日期按钮还可通过原始观测接口打开所选当天的趋势。
+
+```powershell
+python scripts/october_replay.py --from 2026-10-02T16:45:00+08:00 --hours 3 --output runtime/cases/october-rise-fall.json
+python scripts/october_replay.py --from 2026-10-03T04:45:00+08:00 --hours 2 --output runtime/cases/october-weekend.json
+python scripts/snapshot_observations.py runtime/rainroute-hk-observations-20261124.zip --from 2026-11-01T00:00:00+08:00 --to 2026-11-02T00:00:00.001+08:00 --output runtime/november-01.json
+python scripts/october_replay.py --month --append-next-day runtime/november-01.json --output runtime/october-observations.json
+python scripts/snapshot_observations.py runtime/rainroute-hk-observations-20261124.zip --from 2026-11-02T00:00:00+08:00 --to 2026-11-23T00:00:00+08:00 --output runtime/b-baseline.json
+python scripts/snapshot_observations.py runtime/rainroute-hk-observations-20261124.zip --from 2026-11-18T17:30:00+08:00 --to 2026-11-18T19:30:00+08:00 --output runtime/cases/november-evening.json
+python scripts/snapshot_observations.py runtime/rainroute-hk-observations-20261124.zip --from 2026-11-20T07:30:00+08:00 --to 2026-11-20T09:30:00+08:00 --output runtime/cases/november-morning.json
+node scripts/build_history.js --observations runtime/b-baseline.json --label "项目观测快照 observations-20261124，包含项目采集与官方补录。" --additional-observations runtime/october-observations.json --cases config/history-cases.json --out runtime/node-red/rainroute-history.json
+node scripts/build_demo.js runtime/rainroute-history-preview.html runtime/cases/november-evening.json runtime/node-red/rainroute-history.json
+```
+
+- **路况总览**按香港时间以周一至周日分组。十月首周为 10 月 1–4 日，末周为 10 月 26 日至 11 月 1 日。十一月从 11 月 2 日起。「五路共同」以五条走廊的有效时段交集计算车速。「各路有效」展示各路自身样本，覆盖时段可能不同。分母使用所选日期和时段的理论桶数，首尾不足七天时标记部分周。10 月 1 日和 19 日为公众假期，计入全天汇总。观测的具体来源列在「数据来源与覆盖」中。
+- **单路分析**显示所选月份内该路的七天均速、跨周配对和有效时段的雨况构成。每周有雨与无雨按日型和钟点配对，组内使用有效车辆数加权，各匹配钟点等权。页面同时显示匹配时段、有雨日期和雨量窗口数。
+- **事件回放**包含 10 月 2 日荃湾降雨、10 月 3 日沙田周末降雨、11 月 18 日南区晚高峰和 11 月 20 日告士打道早高峰。时段筛选根据每个案例的实际时间范围启用。替换案例时更新 `config/history-cases.json` 的观测文件、走廊和核对时间，再重建汇总。十月案例来自[十月数据包](data/2026-10/README.md)，十一月案例来自[正式快照](data/README.md)。
+
+#### 界面与图表依据
+
+课程讲义《Introduction》第 30–31 页把查询与结果置于同一上下文，《Multimedia Documents》第 22、24、27 页介绍时间轨道与同步。面板将日期、走廊与时段筛选放在图旁。回放的车速和雨量共享香港时间轴与时间光标，并单列可追溯的原始点。
+
+- 日／周总览用统一横轴的车速点图、监测位置图和可点击的逐日覆盖矩阵。同一选区的精确值可切换为表格。[Financial Times Visual Vocabulary](https://github.com/Financial-Times/chart-doctor/blob/main/visual-vocabulary/README.md)
+- 单路页用七天柱图显示变化，用同周配对点图比较有雨与无雨车速。雨况占比使用同一条 100% 堆叠条，图例列出每类数量及比例。[Observable Plot 的点标记](https://observablehq.github.io/plot/marks/dot)
+- 回放车速缺测处断线。每段雨量显示该段末次匹配的分区最大值，零雨量与未匹配各有标记。区位底图采用 Natural Earth 1:10m 陆地多边形，探测器位置来自项目配置，底图嵌入本地预览。[Datawrapper 缺测说明](https://www.datawrapper.de/docs/missing-data-in-line-charts) · [Natural Earth 陆地数据](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/)
+
 ## 协作与提交
 
 - A 管理 config、采集/查询 Flow、functions/ingestion、functions/operations、Docker 与数据契约。B 管理 functions/analysis 和分析、Dashboard 自有 Flow。公共字段在修改前一起评审。

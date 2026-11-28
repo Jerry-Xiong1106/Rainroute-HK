@@ -71,4 +71,4 @@ A 负责数据源、采集、存储、查询和环境配置。B 负责数据匹�
 - [香港天文台本港地区天气报告 API](https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=en)
 - [香港运输署主要道路交通数据](https://data.gov.hk/en-data/dataset/hk-td-sm_4-traffic-data-strategic-major-roads)
 - [运输署探测器记录](https://resource.data.one.gov.hk/td/traffic-detectors/rawSpeedVol-all.xml)及[探测器目录](https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv)
-- [OpenStreetMap 底图与数据署名](https://www.openstreetmap.org/copyright)
+- [Natural Earth 1:10m 陆地多边形与海岸线](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/)
