@@ -68,6 +68,7 @@ h4 { font-size: 14px; }
 .dashboard-grid > .panel > .table-scroll table { height: 100%; }
 .dashboard-grid .dot-chart { grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); }
 .overview-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.overview-grid .dot-chart { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .overview-grid .dot-label, .overview-grid .dot-track { min-height: 63px; }
 .overview-grid .dot-mark { top: 24px; }
 #history-details { margin-top: var(--panel-gap); }
@@ -210,6 +211,7 @@ a { color: var(--speed); }
 body[data-rr-page="overview"] #raw-link, body[data-rr-page="single"] #raw-link { display: none; }
 @media (max-width: 890px) {
     .wrap { width: calc(100% - 38px); }
+    .mast-inner { flex-wrap: wrap; gap: 8px 12px; padding-block: 10px; }
     .dashboard-grid, .primary { grid-template-columns: 1fr; }
     .primary { grid-template-areas: "trend" "map"; }
     .atlas-map { max-height: 360px; }
